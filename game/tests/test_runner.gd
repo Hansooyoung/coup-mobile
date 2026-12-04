@@ -208,6 +208,7 @@ func test_ui_scripts_and_scenes_instantiate() -> bool:
 	var scripts: Array[String] = [
 		"res://scripts/audio/audio_controller.gd",
 		"res://scripts/ui/medieval_theme.gd",
+		"res://scripts/ui/ui_layout_helper.gd",
 		"res://scripts/ui/card_view.gd",
 		"res://scripts/ui/seat_plate.gd",
 		"res://scripts/ui/table_animator.gd",
@@ -245,31 +246,43 @@ func test_ui_scripts_and_scenes_instantiate() -> bool:
 func test_landscape_horseshoe_seat_geometry() -> bool:
 	var table_script: Script = load("res://scripts/ui/game_table.gd") as Script
 	assert_true(table_script != null, "game_table_script_loaded")
-	var center_zone: Rect2 = Rect2(320, 182, 640, 254)
-	var bottom_dock: Rect2 = Rect2(0, 458, 1280, 262)
-	var top_bar: Rect2 = Rect2(20, 8, 1240, 36)
-	var emote_popover: Rect2 = Rect2(24, 362, 288, 84)
-	var chat_drawer: Rect2 = Rect2(390, 180, 500, 266)
-	var viewport: Rect2 = Rect2(0, 0, 1280, 720)
 
-	assert_true(not emote_popover.intersects(center_zone), "emote_clear_center")
-	assert_true(not emote_popover.intersects(bottom_dock), "emote_clear_bottom_dock")
-	assert_true(not emote_popover.intersects(top_bar), "emote_clear_top_bar")
-	assert_true(not chat_drawer.intersects(bottom_dock), "chat_clear_bottom_dock")
-	assert_true(not chat_drawer.intersects(top_bar), "chat_clear_top_bar")
+	var safe_sizes: Array[Vector2] = [
+		Vector2(1248.0, 702.0),  # 1280x720 - SafeMargin(16,8,16,10)
+		Vector2(1568.0, 702.0),  # 1600x720 (20:9 mobile landscape)
+		Vector2(992.0, 750.0),   # 1024x768 (4:3 tablet)
+	]
+	for safe_sz: Vector2 in safe_sizes:
+		var viewport: Rect2 = Rect2(Vector2.ZERO, safe_sz)
+		var top_bar: Rect2 = Rect2(0.0, 0.0, safe_sz.x, 48.0)
+		var bottom_dock: Rect2 = Rect2(0.0, safe_sz.y - 242.0, safe_sz.x, 242.0)
+		var center_zone: Rect2 = Rect2(safe_sz.x * 0.5 - 236.0, safe_sz.y * 0.37 - 88.0, 472.0, 224.0)
+		var emote_popover: Rect2 = Rect2(0.0, safe_sz.y - 384.0, 256.0, 132.0)
+		var chat_drawer: Rect2 = Rect2(safe_sz.x * 0.5 - 240.0, safe_sz.y * 0.44 - 125.0, 480.0, 250.0)
+		var ledger_drawer: Rect2 = Rect2(safe_sz.x * 0.5 - 255.0, safe_sz.y * 0.44 - 130.0, 510.0, 260.0)
+		var tag: String = "%dx%d" % [int(safe_sz.x), int(safe_sz.y)]
 
-	for opp_count: int in [1, 2, 3, 4, 5]:
-		var rects: Array = GameTableScreen.get_opponent_seat_rects(opp_count)
-		assert_true(rects.size() == opp_count, "seat_count_%d" % (opp_count + 1))
-		for i: int in range(rects.size()):
-			var r_i: Rect2 = rects[i] as Rect2
-			assert_true(not r_i.intersects(emote_popover), "seat_clear_emote:%d:%d" % [opp_count + 1, i])
-			assert_true(not r_i.intersects(chat_drawer), "seat_clear_chat:%d:%d" % [opp_count + 1, i])
-			assert_true(viewport.encloses(r_i), "in_viewport_%dp_%d" % [opp_count + 1, i])
-			assert_true(not r_i.intersects(center_zone), "clear_center_%dp_%d" % [opp_count + 1, i])
-			assert_true(not r_i.intersects(bottom_dock), "clear_bottom_%dp_%d" % [opp_count + 1, i])
-			assert_true(not r_i.intersects(top_bar), "clear_topbar_%dp_%d" % [opp_count + 1, i])
-			for j: int in range(i + 1, rects.size()):
-				var r_j: Rect2 = rects[j] as Rect2
-				assert_true(not r_i.intersects(r_j), "no_seat_overlap_%dp_%d_%d" % [opp_count + 1, i, j])
+		assert_true(not emote_popover.intersects(center_zone), "emote_clear_center:" + tag)
+		assert_true(not emote_popover.intersects(bottom_dock), "emote_clear_bottom_dock:" + tag)
+		assert_true(not emote_popover.intersects(top_bar), "emote_clear_top_bar:" + tag)
+		assert_true(not chat_drawer.intersects(bottom_dock), "chat_clear_bottom_dock:" + tag)
+		assert_true(not chat_drawer.intersects(top_bar), "chat_clear_top_bar:" + tag)
+		assert_true(not ledger_drawer.intersects(bottom_dock), "ledger_clear_bottom_dock:" + tag)
+		assert_true(not ledger_drawer.intersects(top_bar), "ledger_clear_top_bar:" + tag)
+
+		for opp_count: int in [1, 2, 3, 4, 5]:
+			var rects: Array = GameTableScreen.get_opponent_seat_rects(opp_count, safe_sz)
+			assert_true(rects.size() == opp_count, "seat_count_%s_%d" % [tag, opp_count + 1])
+			for i: int in range(rects.size()):
+				var r_i: Rect2 = rects[i] as Rect2
+				assert_true(not r_i.intersects(emote_popover), "seat_clear_emote:%s:%d:%d" % [tag, opp_count + 1, i])
+				assert_true(not r_i.intersects(chat_drawer), "seat_clear_chat:%s:%d:%d" % [tag, opp_count + 1, i])
+				assert_true(not r_i.intersects(ledger_drawer), "seat_clear_ledger:%s:%d:%d" % [tag, opp_count + 1, i])
+				assert_true(viewport.encloses(r_i), "in_viewport_%s_%dp_%d" % [tag, opp_count + 1, i])
+				assert_true(not r_i.intersects(center_zone), "clear_center_%s_%dp_%d" % [tag, opp_count + 1, i])
+				assert_true(not r_i.intersects(bottom_dock), "clear_bottom_%s_%dp_%d" % [tag, opp_count + 1, i])
+				assert_true(not r_i.intersects(top_bar), "clear_topbar_%s_%dp_%d" % [tag, opp_count + 1, i])
+				for j: int in range(i + 1, rects.size()):
+					var r_j: Rect2 = rects[j] as Rect2
+					assert_true(not r_i.intersects(r_j), "no_seat_overlap_%s_%dp_%d_%d" % [tag, opp_count + 1, i, j])
 	return true

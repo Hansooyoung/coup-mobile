@@ -191,8 +191,8 @@ static func make_button_box(variant: String, tint: Color = Color.WHITE, extra_to
 		base_bg.a * tint.a
 	)
 	box.border_color = Color(base_border.r, base_border.g, base_border.b, base_bg.a * tint.a)
-	box.content_margin_left = 16.0
-	box.content_margin_right = 16.0
+	box.content_margin_left = 12.0
+	box.content_margin_right = 12.0
 	box.content_margin_top = 8.0 + extra_top
 	box.content_margin_bottom = 9.0
 	return box
@@ -238,7 +238,7 @@ static func style_button(btn: Button, variant: String, font_size: int = 17, use_
 	btn.add_theme_color_override("icon_focus_color", icon_col)
 	btn.add_theme_color_override("icon_disabled_color", icon_dis)
 	btn.add_theme_constant_override("icon_max_width", max_icon_px)
-	btn.add_theme_constant_override("h_separation", 8)
+	btn.add_theme_constant_override("h_separation", 6)
 	btn.add_theme_constant_override("outline_size", 0)
 
 

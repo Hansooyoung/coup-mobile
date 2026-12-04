@@ -12,50 +12,59 @@ const ACTION_TIMEOUT_SEC: float = 23.0
 
 @onready var _table_root: Control = $TableShakeRoot
 @onready var _table_surface: TableSurface = $TableShakeRoot/TableSurface
-@onready var _opponents_layer: Control = $TableShakeRoot/OpponentsLayer
-@onready var _banner_panel: PanelContainer = $TableShakeRoot/CenterZone/BannerScroll
-@onready var _banner_lbl: Label = $TableShakeRoot/CenterZone/BannerScroll/BannerLabel
-@onready var _treasury_dish: TextureRect = $TableShakeRoot/CenterZone/PotRow/PotBox/TreasuryDish
-@onready var _treasury_coins: TextureRect = $TableShakeRoot/CenterZone/PotRow/PotBox/TreasuryDish/TreasuryCoins
-@onready var _treasury_lbl: Label = $TableShakeRoot/CenterZone/PotRow/PotBox/TreasuryLabel
-@onready var _deck_card: TextureRect = $TableShakeRoot/CenterZone/PotRow/DeckBox/DeckCard
-@onready var _deck_lbl: Label = $TableShakeRoot/CenterZone/PotRow/DeckBox/DeckCountLabel
-@onready var _timer_bar: ProgressBar = $TableShakeRoot/CenterZone/InterruptTimerBar
-@onready var _target_hint_lbl: Label = $TableShakeRoot/CenterZone/TargetHintLabel
-@onready var _hand_title_lbl: Label = $TableShakeRoot/BottomDock/LeftHandArea/HandTitleLabel
+@onready var _safe_margin: MarginContainer = $TableShakeRoot/SafeMargin
+@onready var _hud_root: Control = $TableShakeRoot/SafeMargin/HudRoot
+@onready var _opponents_layer: Control = $TableShakeRoot/SafeMargin/HudRoot/OpponentsLayer
+@onready var _banner_panel: PanelContainer = $TableShakeRoot/SafeMargin/HudRoot/CenterZone/BannerScroll
+@onready var _banner_lbl: Label = $TableShakeRoot/SafeMargin/HudRoot/CenterZone/BannerScroll/BannerLabel
+@onready var _treasury_dish: TextureRect = $TableShakeRoot/SafeMargin/HudRoot/CenterZone/PotRow/PotBox/TreasuryDish
+@onready var _treasury_coins: TextureRect = $TableShakeRoot/SafeMargin/HudRoot/CenterZone/PotRow/PotBox/TreasuryDish/TreasuryCoins
+@onready var _treasury_lbl: Label = $TableShakeRoot/SafeMargin/HudRoot/CenterZone/PotRow/PotBox/TreasuryLabel
+@onready var _deck_card: TextureRect = $TableShakeRoot/SafeMargin/HudRoot/CenterZone/PotRow/DeckBox/DeckCard
+@onready var _deck_lbl: Label = $TableShakeRoot/SafeMargin/HudRoot/CenterZone/PotRow/DeckBox/DeckCountLabel
+@onready var _timer_bar: ProgressBar = $TableShakeRoot/SafeMargin/HudRoot/CenterZone/InterruptTimerBar
+@onready var _target_hint_lbl: Label = $TableShakeRoot/SafeMargin/HudRoot/CenterZone/TargetHintLabel
+@onready var _hand_title_lbl: Label = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/HandTitleLabel
 
-@onready var _top_bar: HBoxContainer = $TableShakeRoot/TopUtilBar
-@onready var _exit_btn: Button = $TableShakeRoot/TopUtilBar/ExitButton
-@onready var _bgm_btn: Button = $TableShakeRoot/TopUtilBar/BgmButton
-@onready var _sfx_btn: Button = $TableShakeRoot/TopUtilBar/SfxButton
-@onready var _rules_btn: Button = $TableShakeRoot/TopUtilBar/RulesButton
-@onready var _emote_toggle_btn: Button = $TableShakeRoot/TopUtilBar/EmoteButton
-@onready var _chat_toggle_btn: Button = $TableShakeRoot/TopUtilBar/ChatButton
-@onready var _turn_badge: Label = $TableShakeRoot/TopUtilBar/TurnBadge
+@onready var _top_bar: HBoxContainer = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar
+@onready var _exit_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/ExitButton
+@onready var _bgm_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/BgmButton
+@onready var _sfx_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/SfxButton
+@onready var _rules_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/RulesButton
+@onready var _speed_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/SpeedButton
+@onready var _ledger_toggle_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/LedgerButton
+@onready var _emote_toggle_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/EmoteButton
+@onready var _chat_toggle_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/ChatButton
+@onready var _turn_badge: Label = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/TurnBadge
 
-@onready var _local_cards_box: Control = $TableShakeRoot/BottomDock/LeftHandArea/CardsAnchor
-@onready var _local_stats_panel: PanelContainer = $TableShakeRoot/BottomDock/LeftHandArea/LocalStatsPanel
-@onready var _local_avatar_tex: TextureRect = $TableShakeRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/AvatarRow/AvatarIcon
-@onready var _local_avatar_frame: TextureRect = $TableShakeRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/AvatarRow/AvatarFrame
-@onready var _local_name_lbl: Label = $TableShakeRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/NameLabel
-@onready var _coin_pouch_tex: TextureRect = $TableShakeRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/CoinRow/CoinPouch
-@onready var _local_coins_lbl: Label = $TableShakeRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/CoinRow/CoinsLabel
+@onready var _local_cards_box: Control = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/CardsAnchor
+@onready var _local_stats_panel: PanelContainer = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/LocalStatsPanel
+@onready var _local_avatar_tex: TextureRect = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/AvatarRow/AvatarIcon
+@onready var _local_avatar_frame: TextureRect = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/AvatarRow/AvatarFrame
+@onready var _local_name_lbl: Label = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/NameLabel
+@onready var _coin_pouch_tex: TextureRect = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/CoinRow/CoinPouch
+@onready var _local_coins_lbl: Label = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/CoinRow/CoinsLabel
 
-@onready var _actions_panel: PanelContainer = $TableShakeRoot/BottomDock/ActionsPanel
-@onready var _chronicle_lbl: Label = $TableShakeRoot/BottomDock/ActionsPanel/VBox/HeaderRow/ChronicleLabel
-@onready var _turn_timer_lbl: Label = $TableShakeRoot/BottomDock/ActionsPanel/VBox/HeaderRow/TurnTimerLabel
-@onready var _action_timer_bar: ProgressBar = $TableShakeRoot/BottomDock/ActionsPanel/VBox/ActionTimerBar
-@onready var _row_general: HBoxContainer = $TableShakeRoot/BottomDock/ActionsPanel/VBox/RowGeneral
-@onready var _row_roles: HBoxContainer = $TableShakeRoot/BottomDock/ActionsPanel/VBox/RowRoles
-@onready var _emote_popover: PanelContainer = $TableShakeRoot/EmotePopover
-@onready var _emote_title_lbl: Label = $TableShakeRoot/EmotePopover/VBox/EmoteTitle
-@onready var _emote_grid: GridContainer = $TableShakeRoot/EmotePopover/VBox/EmoteGrid
-@onready var _chat_drawer: PanelContainer = $TableShakeRoot/ChatDrawer
-@onready var _chat_title_lbl: Label = $TableShakeRoot/ChatDrawer/VBox/TopRow/ChatTitle
-@onready var _close_chat_btn: Button = $TableShakeRoot/ChatDrawer/VBox/TopRow/CloseChatButton
-@onready var _chat_log: RichTextLabel = $TableShakeRoot/ChatDrawer/VBox/ChatScroll/ChatLog
-@onready var _chat_input: LineEdit = $TableShakeRoot/ChatDrawer/VBox/InputRow/ChatInput
-@onready var _send_chat_btn: Button = $TableShakeRoot/ChatDrawer/VBox/InputRow/SendButton
+@onready var _actions_panel: PanelContainer = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/ActionsPanel
+@onready var _chronicle_lbl: Label = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/ActionsPanel/VBox/HeaderRow/ChronicleLabel
+@onready var _turn_timer_lbl: Label = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/ActionsPanel/VBox/HeaderRow/TurnTimerLabel
+@onready var _action_timer_bar: ProgressBar = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/ActionsPanel/VBox/ActionTimerBar
+@onready var _row_general: HBoxContainer = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/ActionsPanel/VBox/RowGeneral
+@onready var _row_roles: HBoxContainer = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/ActionsPanel/VBox/RowRoles
+@onready var _emote_popover: PanelContainer = $TableShakeRoot/SafeMargin/HudRoot/EmotePopover
+@onready var _emote_title_lbl: Label = $TableShakeRoot/SafeMargin/HudRoot/EmotePopover/VBox/EmoteTitle
+@onready var _emote_grid: GridContainer = $TableShakeRoot/SafeMargin/HudRoot/EmotePopover/VBox/EmoteGrid
+@onready var _chat_drawer: PanelContainer = $TableShakeRoot/SafeMargin/HudRoot/ChatDrawer
+@onready var _chat_title_lbl: Label = $TableShakeRoot/SafeMargin/HudRoot/ChatDrawer/VBox/TopRow/ChatTitle
+@onready var _close_chat_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/ChatDrawer/VBox/TopRow/CloseChatButton
+@onready var _chat_log: RichTextLabel = $TableShakeRoot/SafeMargin/HudRoot/ChatDrawer/VBox/ChatScroll/ChatLog
+@onready var _chat_input: LineEdit = $TableShakeRoot/SafeMargin/HudRoot/ChatDrawer/VBox/InputRow/ChatInput
+@onready var _send_chat_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/ChatDrawer/VBox/InputRow/SendButton
+@onready var _ledger_drawer: PanelContainer = $TableShakeRoot/SafeMargin/HudRoot/LedgerDrawer
+@onready var _ledger_title_lbl: Label = $TableShakeRoot/SafeMargin/HudRoot/LedgerDrawer/VBox/TopRow/LedgerTitle
+@onready var _close_ledger_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/LedgerDrawer/VBox/TopRow/CloseLedgerButton
+@onready var _ledger_dead_lbl: Label = $TableShakeRoot/SafeMargin/HudRoot/LedgerDrawer/VBox/DeadRolesLabel
+@onready var _ledger_log: RichTextLabel = $TableShakeRoot/SafeMargin/HudRoot/LedgerDrawer/VBox/LedgerScroll/LedgerLog
 
 @onready var _animator: TableAnimator = $AnimatorLayer
 
@@ -93,27 +102,18 @@ var _prev_local_coins: int = -1
 var _was_local_turn: bool = false
 var _unread_chat_count: int = 0
 var _bot_chat_timer: Timer
+var _bot_speed_mult: float = 1.0
 
 
-static func get_opponent_seat_rects(opp_count: int) -> Array[Rect2]:
-	match opp_count:
-		1:
-			return [Rect2(521, 58, 238, 104)]
-		2:
-			return [Rect2(250, 66, 238, 104), Rect2(792, 66, 238, 104)]
-		3:
-			return [Rect2(40, 184, 238, 104), Rect2(521, 58, 238, 104), Rect2(1002, 184, 238, 104)]
-		4:
-			return [Rect2(36, 210, 238, 104), Rect2(306, 62, 238, 104), Rect2(736, 62, 238, 104), Rect2(1006, 210, 238, 104)]
-		5:
-			return [Rect2(28, 224, 238, 104), Rect2(252, 68, 238, 104), Rect2(521, 54, 238, 104), Rect2(790, 68, 238, 104), Rect2(1014, 224, 238, 104)]
-		_:
-			return []
+static func get_opponent_seat_rects(opp_count: int, safe_size: Vector2 = Vector2(1248.0, 702.0)) -> Array[Rect2]:
+	return UiLayoutHelper.compute_opponent_seat_rects(opp_count, safe_size)
 
 
 func _ready() -> void:
 	theme = MedievalTheme.build_global_theme()
 	_bot_rng.randomize()
+	UiLayoutHelper.attach_safe_area(_safe_margin, 16, 8, 16, 10)
+	_hud_root.resized.connect(_relayout_seats)
 
 	_treasury_dish.texture = MedievalTheme.get_tex("res://assets/arena/treasury_dish.png")
 	_treasury_coins.texture = MedievalTheme.get_tex("res://assets/ui/coins/coin_stack_10.png")
@@ -160,6 +160,7 @@ func _ready() -> void:
 	_bot_chat_timer = Timer.new()
 	_bot_chat_timer.one_shot = true
 	add_child(_bot_chat_timer)
+	_rules_btn.grab_focus()
 
 
 func _process(delta: float) -> void:
@@ -264,7 +265,13 @@ func _reset_match_visuals() -> void:
 	_target_hint_lbl.visible = false
 	_emote_popover.visible = false
 	_chat_drawer.visible = false
+	_ledger_drawer.visible = false
 	_unread_chat_count = 0
+	if _ledger_log != null:
+		_ledger_log.clear()
+		_ledger_log.append_text("[color=#9EA7B5]No claims logged yet.[/color]\n")
+	if _ledger_dead_lbl != null:
+		_ledger_dead_lbl.text = "Exposed Roles: None yet"
 	if _chat_log != null:
 		_chat_log.clear()
 		_chat_log.append_text("[color=#9EA7B5]Table ready. Use Emote or type below.[/color]\n")
@@ -319,9 +326,9 @@ func _style_top_buttons() -> void:
 func _build_local_cards() -> void:
 	for i: int in range(2):
 		var cv: CardView = _card_scene.instantiate() as CardView
-		cv.custom_minimum_size = Vector2(126.0, 178.0)
-		cv.size = Vector2(126.0, 178.0)
-		cv.position = Vector2(float(i) * 134.0, 6.0)
+		cv.custom_minimum_size = Vector2(122.0, 174.0)
+		cv.size = Vector2(122.0, 174.0)
+		cv.position = Vector2(float(i) * 130.0, 6.0)
 		cv.rotation_degrees = -3.0 if i == 0 else 3.0
 		_local_cards_box.add_child(cv)
 		_local_card_views.append(cv)
@@ -425,7 +432,7 @@ func _render_state(state: Dictionary) -> void:
 			opponents.append(p_var as Dictionary)
 
 	_ensure_seat_plates(opponents.size())
-	var rects: Array[Rect2] = get_opponent_seat_rects(opponents.size())
+	var rects: Array[Rect2] = get_opponent_seat_rects(opponents.size(), _hud_root.size)
 	var cur_pid: String = str(state.get("current_player_id", ""))
 	var choosing_target: bool = (_pending_target_action >= 0)
 
@@ -465,12 +472,25 @@ func _render_state(state: Dictionary) -> void:
 	_update_banner_and_timer(state, local_id, name_lookup)
 	_update_action_buttons(state, local_player, cur_pid == local_id)
 	_update_chronicle(state)
+	_update_claim_ledger(state, name_lookup)
 
 	if _modals != null:
 		_modals.sync_from_state(state, local_id, name_lookup)
 		if _modals.visible:
 			_emote_popover.visible = false
 			_chat_drawer.visible = false
+			_ledger_drawer.visible = false
+
+
+func _relayout_seats() -> void:
+	if _seat_plates.is_empty():
+		return
+	var rects: Array[Rect2] = get_opponent_seat_rects(_seat_plates.size(), _hud_root.size)
+	for i: int in range(mini(_seat_plates.size(), rects.size())):
+		var plate: SeatPlate = _seat_plates.get(i) as SeatPlate
+		if plate != null:
+			plate.position = rects[i].position
+			plate.size = rects[i].size
 
 
 func _ensure_seat_plates(opp_count: int) -> void:
@@ -774,6 +794,8 @@ func _dispatch_state_events(state: Dictionary) -> void:
 					to_pos = treasury_pos
 					_animator.play_coin_delta_popup(from_pos, delta)
 				_animator.spawn_coin_flight(from_pos, to_pos, absi(delta))
+				if actor_id == local_id or target_id == local_id:
+					UiLayoutHelper.haptic_ms(14)
 				if _audio != null:
 					_audio.play_sfx("coin" if absi(delta) < 3 else "coins_stack")
 			"challenge":
@@ -783,6 +805,7 @@ func _dispatch_state_events(state: Dictionary) -> void:
 				var bluff: bool = bool(ev.get("bluff_caught", false))
 				var is_blk_ch: bool = (str(ev.get("phase", "")) == "block_challenge")
 				_animator.play_challenge_spotlight(c_name, a_name, ch_role, bluff, is_blk_ch)
+				UiLayoutHelper.haptic_ms(38)
 				if _audio != null:
 					_audio.play_sfx("error" if bluff else "confirm")
 			"block":
@@ -790,6 +813,7 @@ func _dispatch_state_events(state: Dictionary) -> void:
 				var b_role: int = int(ev.get("role", -1))
 				_animator.play_block_shield(_player_center_pos(blocker_id))
 				_animator.play_seat_badge(_player_center_pos(blocker_id), "Block! (%s)" % CoupTypes.get_role_name(b_role), "crimson")
+				UiLayoutHelper.haptic_ms(26)
 				if _audio != null:
 					_audio.play_sfx("shield_block")
 			"flip":
@@ -832,6 +856,7 @@ func _dispatch_state_events(state: Dictionary) -> void:
 					var cp_target: String = str(ev.get("target_id", ""))
 					if not cp_target.is_empty():
 						_animator.play_coup_stamp(_player_center_pos(cp_target), _table_root)
+						UiLayoutHelper.haptic_ms(55)
 						if _audio != null:
 							_audio.play_sfx("coup_stamp", true)
 				elif anim_name == "assassinate_declare":
@@ -844,6 +869,7 @@ func _dispatch_state_events(state: Dictionary) -> void:
 					var as_actor: String = str(ev.get("actor_id", ""))
 					var as_target: String = str(ev.get("target_id", ""))
 					_animator.play_dagger_strike(_player_center_pos(as_actor), _player_center_pos(as_target))
+					UiLayoutHelper.haptic_ms(42)
 					if _audio != null:
 						_audio.play_sfx("dagger_strike", true)
 				elif anim_name == "challenge_clash":
@@ -889,7 +915,7 @@ func _dispatch_state_events(state: Dictionary) -> void:
 		if _audio != null:
 			_audio.play_sfx("confirm" if local_won else "eliminated")
 		if local_won:
-			_animator.play_victory_confetti(Vector2(640.0, 320.0))
+			_animator.play_victory_confetti(get_viewport_rect().size * Vector2(0.5, 0.45))
 
 
 func _update_bgm_mood(state: Dictionary) -> void:
@@ -935,7 +961,7 @@ func _schedule_bot_if_needed(state: Dictionary) -> void:
 				break
 			elif n == "declare_action" or t == "coins":
 				extra_dramatic = maxf(extra_dramatic, 0.45)
-	_bot_timer.wait_time = (randf_range(0.65, 1.05) if is_reaction else randf_range(0.95, 1.50)) + extra_dramatic
+	_bot_timer.wait_time = ((randf_range(0.65, 1.05) if is_reaction else randf_range(0.95, 1.50)) + extra_dramatic) * _bot_speed_mult
 	_bot_timer.start()
 
 
@@ -1028,11 +1054,20 @@ func _build_social_bar_and_chat() -> void:
 	_send_chat_btn.pressed.connect(_on_send_chat_pressed)
 	_chat_input.text_submitted.connect(func(_txt: String) -> void: _on_send_chat_pressed())
 
+	_ledger_drawer.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 14.0, 12.0))
+	MedievalTheme.style_label(_ledger_title_lbl, 16, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(_ledger_dead_lbl, 12, MedievalTheme.COL_GOLD, MedievalTheme.FONT_UI_MED_PATH)
+	MedievalTheme.style_button(_close_ledger_btn, "slate", 12, false, true, 14)
+	_close_ledger_btn.pressed.connect(func() -> void:
+		_play_click()
+		_ledger_drawer.visible = false
+	)
+
 	var emotes: Array[String] = ["Bluff!", "Trust?", "Nice!", "Wait", "Uh oh", "GG!"]
 	for em: String in emotes:
 		var eb: Button = Button.new()
 		eb.text = em
-		eb.custom_minimum_size = Vector2(82.0, 32.0)
+		eb.custom_minimum_size = Vector2(72.0, 48.0)
 		eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		MedievalTheme.style_button(eb, "slate", 12)
 		var captured_em: String = em
@@ -1044,12 +1079,29 @@ func _build_social_bar_and_chat() -> void:
 		)
 		_emote_grid.add_child(eb)
 
+	MedievalTheme.style_button(_speed_btn, "slate", 14, false, true, 16)
+	_speed_btn.pressed.connect(func() -> void:
+		_play_click()
+		_bot_speed_mult = 0.42 if _bot_speed_mult > 0.7 else 1.0
+		_speed_btn.text = "2x" if _bot_speed_mult < 0.7 else "1x"
+	)
+
+	MedievalTheme.style_button(_ledger_toggle_btn, "slate", 14, false, true, 16)
+	_ledger_toggle_btn.pressed.connect(func() -> void:
+		_play_click()
+		_ledger_drawer.visible = not _ledger_drawer.visible
+		if _ledger_drawer.visible:
+			_emote_popover.visible = false
+			_chat_drawer.visible = false
+	)
+
 	MedievalTheme.style_button(_emote_toggle_btn, "slate", 14, false, true, 16)
 	_emote_toggle_btn.pressed.connect(func() -> void:
 		_play_click()
 		_emote_popover.visible = not _emote_popover.visible
 		if _emote_popover.visible:
 			_chat_drawer.visible = false
+			_ledger_drawer.visible = false
 	)
 
 	MedievalTheme.style_button(_chat_toggle_btn, "parchment", 14, false, true, 16)
@@ -1058,10 +1110,66 @@ func _build_social_bar_and_chat() -> void:
 		_chat_drawer.visible = not _chat_drawer.visible
 		if _chat_drawer.visible:
 			_emote_popover.visible = false
+			_ledger_drawer.visible = false
 			_unread_chat_count = 0
 			_chat_toggle_btn.text = "Chat"
 			_chat_input.grab_focus()
 	)
+
+
+func _update_claim_ledger(state: Dictionary, _name_lookup: Dictionary) -> void:
+	if _ledger_log == null or _ledger_dead_lbl == null:
+		return
+	var dead_counts: Dictionary = {}
+	for p_var: Variant in (state.get("players", []) as Array):
+		if not (p_var is Dictionary):
+			continue
+		for c_var: Variant in ((p_var as Dictionary).get("cards", []) as Array):
+			if not (c_var is Dictionary):
+				continue
+			var card: Dictionary = c_var as Dictionary
+			if bool(card.get("revealed", false)):
+				var r: int = int(card.get("role", -1))
+				if r >= 0:
+					dead_counts[r] = int(dead_counts.get(r, 0)) + 1
+
+	var role_parts: Array[String] = []
+	for r_val: int in [
+		CoupTypes.Role.DUKE,
+		CoupTypes.Role.ASSASSIN,
+		CoupTypes.Role.CAPTAIN,
+		CoupTypes.Role.AMBASSADOR,
+		CoupTypes.Role.CONTESSA,
+	]:
+		var cnt: int = int(dead_counts.get(r_val, 0))
+		if cnt > 0:
+			role_parts.append("%s %d/3" % [CoupTypes.get_role_name(r_val), cnt])
+	_ledger_dead_lbl.text = "Dead Cards: " + (" · ".join(role_parts) if not role_parts.is_empty() else "None yet")
+
+	var log_arr: Array = state.get("action_log", []) as Array
+	_ledger_log.clear()
+	if log_arr.is_empty():
+		_ledger_log.append_text("[color=#9EA7B5]No claims logged yet.[/color]\n")
+		return
+	var start_idx: int = maxi(0, log_arr.size() - 24)
+	for idx: int in range(start_idx, log_arr.size()):
+		var entry: Dictionary = log_arr[idx] as Dictionary
+		var turn_num: int = int(entry.get("turn", 0))
+		var summary: String = str(entry.get("summary", entry.get("text", ""))).replace("[", "").replace("]", "")
+		var etype: String = str(entry.get("type", "action"))
+		var caught: bool = bool(entry.get("bluff_caught", false))
+		var claimed_role: int = int(entry.get("claimed_role", entry.get("role", -1)))
+		var dead_warn: String = ""
+		if (etype == "action" or etype == "block") and claimed_role >= 0 and int(dead_counts.get(claimed_role, 0)) >= 3:
+			dead_warn = " [color=#E06D6D][3/3 dead!][/color]"
+		var col: String = "#F3EFE6"
+		if caught:
+			col = "#E06D6D"
+		elif etype == "block":
+			col = "#D6B678"
+		elif etype == "lose_card" or etype == "forfeit":
+			col = "#C78080"
+		_ledger_log.append_text("[color=#9EA7B5]T%d[/color] [color=%s]%s[/color]%s\n" % [turn_num, col, summary, dead_warn])
 
 
 func _on_send_chat_pressed() -> void:

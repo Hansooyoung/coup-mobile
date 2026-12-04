@@ -38,6 +38,7 @@ var _bob_time: float = 0.0
 
 func _ready() -> void:
 	theme = MedievalTheme.build_global_theme()
+	UiLayoutHelper.attach_safe_area($SafeMargin as MarginContainer, 44, 30, 44, 30)
 
 	$BgRect.visible = false
 	_clouds_a.visible = false
@@ -138,7 +139,7 @@ func _build_count_buttons() -> void:
 	for count: int in [2, 3, 4, 5, 6]:
 		var btn: Button = Button.new()
 		btn.text = "%dP" % count
-		btn.custom_minimum_size = Vector2(56.0, 42.0)
+		btn.custom_minimum_size = Vector2(56.0, 48.0)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.pressed.connect(func() -> void:
 			_play_click()
@@ -161,7 +162,7 @@ func _build_bot_style_buttons() -> void:
 		var mode_lbl: String = str(pair[1])
 		var btn: Button = Button.new()
 		btn.text = mode_lbl
-		btn.custom_minimum_size = Vector2(0.0, 38.0)
+		btn.custom_minimum_size = Vector2(0.0, 48.0)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.pressed.connect(func() -> void:
 			_play_click()

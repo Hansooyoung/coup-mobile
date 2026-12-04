@@ -15,7 +15,7 @@ var _lobby_scene: PackedScene = preload("res://scenes/lan_lobby.tscn")
 var _table_scene: PackedScene = preload("res://scenes/game_table.tscn")
 
 var _active_screen: Control
-var _cached_name: String = "Lord Arthur"
+var _cached_name: String = "Player"
 var _cached_avatar: String = "bard"
 var _cached_solo_count: int = 4
 var _cached_solo_mode: String = "mixed"

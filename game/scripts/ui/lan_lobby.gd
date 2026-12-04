@@ -31,7 +31,7 @@ signal match_ready_to_play()
 
 var _net: CoupNetwork
 var _audio: AudioController
-var _player_name: String = "Lord Arthur"
+var _player_name: String = "Player"
 var _avatar_key: String = "bard"
 
 var _discovered_rooms: Dictionary = {}
@@ -41,6 +41,7 @@ var _discovery_started: bool = false
 
 func _ready() -> void:
 	theme = MedievalTheme.build_global_theme()
+	UiLayoutHelper.attach_safe_area($SafeMargin as MarginContainer, 34, 22, 34, 22)
 	$BgRect.visible = false
 
 	_top_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 20.0, 12.0))

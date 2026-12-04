@@ -41,57 +41,84 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("3_surf")
 
-[node name="TopUtilBar" type="HBoxContainer" parent="TableShakeRoot"]
+[node name="SafeMargin" type="MarginContainer" parent="TableShakeRoot"]
 layout_mode = 1
-offset_left = 20.0
-offset_top = 8.0
-offset_right = 1260.0
-offset_bottom = 44.0
-theme_override_constants/separation = 10
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 10
 
-[node name="ExitButton" type="Button" parent="TableShakeRoot/TopUtilBar"]
-custom_minimum_size = Vector2(98, 36)
+[node name="HudRoot" type="Control" parent="TableShakeRoot/SafeMargin"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TopUtilBar" type="HBoxContainer" parent="TableShakeRoot/SafeMargin/HudRoot"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 48.0
+grow_horizontal = 2
+theme_override_constants/separation = 6
+
+[node name="ExitButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
+custom_minimum_size = Vector2(84, 48)
 layout_mode = 2
 text = "Exit"
 
-[node name="BgmButton" type="Button" parent="TableShakeRoot/TopUtilBar"]
-custom_minimum_size = Vector2(130, 36)
+[node name="BgmButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
+custom_minimum_size = Vector2(118, 48)
 layout_mode = 2
 text = "Music On"
 
-[node name="SfxButton" type="Button" parent="TableShakeRoot/TopUtilBar"]
-custom_minimum_size = Vector2(132, 36)
+[node name="SfxButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
+custom_minimum_size = Vector2(118, 48)
 layout_mode = 2
 text = "Sound On"
 
-[node name="RulesButton" type="Button" parent="TableShakeRoot/TopUtilBar"]
-custom_minimum_size = Vector2(108, 36)
+[node name="RulesButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
+custom_minimum_size = Vector2(92, 48)
 layout_mode = 2
 text = "Rules"
 
-[node name="Spacer" type="Control" parent="TableShakeRoot/TopUtilBar"]
+[node name="SpeedButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
+custom_minimum_size = Vector2(74, 48)
+layout_mode = 2
+text = "1x"
+
+[node name="Spacer" type="Control" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="EmoteButton" type="Button" parent="TableShakeRoot/TopUtilBar"]
-custom_minimum_size = Vector2(96, 36)
+[node name="LedgerButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
+custom_minimum_size = Vector2(96, 48)
+layout_mode = 2
+text = "History"
+
+[node name="EmoteButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
+custom_minimum_size = Vector2(86, 48)
 layout_mode = 2
 text = "Emote"
 
-[node name="ChatButton" type="Button" parent="TableShakeRoot/TopUtilBar"]
-custom_minimum_size = Vector2(106, 36)
+[node name="ChatButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
+custom_minimum_size = Vector2(92, 48)
 layout_mode = 2
 text = "Chat"
 
-[node name="TurnBadge" type="Label" parent="TableShakeRoot/TopUtilBar"]
-custom_minimum_size = Vector2(144, 0)
+[node name="TurnBadge" type="Label" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
+custom_minimum_size = Vector2(84, 0)
 layout_mode = 2
 vertical_alignment = 1
 horizontal_alignment = 2
 text = "Turn 1"
 
-[node name="OpponentsLayer" type="Control" parent="TableShakeRoot"]
+[node name="OpponentsLayer" type="Control" parent="TableShakeRoot/SafeMargin/HudRoot"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -100,33 +127,39 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="CenterZone" type="Control" parent="TableShakeRoot"]
+[node name="CenterZone" type="Control" parent="TableShakeRoot/SafeMargin/HudRoot"]
 layout_mode = 1
-offset_left = 320.0
-offset_top = 182.0
-offset_right = 960.0
-offset_bottom = 436.0
+anchor_left = 0.5
+anchor_top = 0.37
+anchor_right = 0.5
+anchor_bottom = 0.37
+offset_left = -236.0
+offset_top = -88.0
+offset_right = 236.0
+offset_bottom = 136.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 
-[node name="BannerScroll" type="PanelContainer" parent="TableShakeRoot/CenterZone"]
+[node name="BannerScroll" type="PanelContainer" parent="TableShakeRoot/SafeMargin/HudRoot/CenterZone"]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -280.0
+offset_left = -230.0
 offset_top = 0.0
-offset_right = 280.0
-offset_bottom = 54.0
+offset_right = 230.0
+offset_bottom = 52.0
 grow_horizontal = 2
 mouse_filter = 2
 
-[node name="BannerLabel" type="Label" parent="TableShakeRoot/CenterZone/BannerScroll"]
+[node name="BannerLabel" type="Label" parent="TableShakeRoot/SafeMargin/HudRoot/CenterZone/BannerScroll"]
 layout_mode = 2
 text = "Match Ready"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="PotRow" type="HBoxContainer" parent="TableShakeRoot/CenterZone"]
+[node name="PotRow" type="HBoxContainer" parent="TableShakeRoot/SafeMargin/HudRoot/CenterZone"]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -134,29 +167,29 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -138.0
-offset_top = -38.0
+offset_top = -24.0
 offset_right = 138.0
-offset_bottom = 96.0
+offset_bottom = 106.0
 grow_horizontal = 2
 grow_vertical = 2
 alignment = 1
 theme_override_constants/separation = 34
 mouse_filter = 2
 
-[node name="PotBox" type="VBoxContainer" parent="TableShakeRoot/CenterZone/PotRow"]
+[node name="PotBox" type="VBoxContainer" parent="TableShakeRoot/SafeMargin/HudRoot/CenterZone/PotRow"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 mouse_filter = 2
 
-[node name="TreasuryDish" type="TextureRect" parent="TableShakeRoot/CenterZone/PotRow/PotBox"]
-custom_minimum_size = Vector2(100, 100)
+[node name="TreasuryDish" type="TextureRect" parent="TableShakeRoot/SafeMargin/HudRoot/CenterZone/PotRow/PotBox"]
+custom_minimum_size = Vector2(96, 96)
 layout_mode = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="TreasuryCoins" type="TextureRect" parent="TableShakeRoot/CenterZone/PotRow/PotBox/TreasuryDish"]
+[node name="TreasuryCoins" type="TextureRect" parent="TableShakeRoot/SafeMargin/HudRoot/CenterZone/PotRow/PotBox/TreasuryDish"]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -173,30 +206,30 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="TreasuryLabel" type="Label" parent="TableShakeRoot/CenterZone/PotRow/PotBox"]
+[node name="TreasuryLabel" type="Label" parent="TableShakeRoot/SafeMargin/HudRoot/CenterZone/PotRow/PotBox"]
 layout_mode = 2
 text = "Treasury"
 horizontal_alignment = 1
 
-[node name="DeckBox" type="VBoxContainer" parent="TableShakeRoot/CenterZone/PotRow"]
+[node name="DeckBox" type="VBoxContainer" parent="TableShakeRoot/SafeMargin/HudRoot/CenterZone/PotRow"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 mouse_filter = 2
 
-[node name="DeckCard" type="TextureRect" parent="TableShakeRoot/CenterZone/PotRow/DeckBox"]
-custom_minimum_size = Vector2(72, 100)
+[node name="DeckCard" type="TextureRect" parent="TableShakeRoot/SafeMargin/HudRoot/CenterZone/PotRow/DeckBox"]
+custom_minimum_size = Vector2(70, 96)
 layout_mode = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="DeckCountLabel" type="Label" parent="TableShakeRoot/CenterZone/PotRow/DeckBox"]
+[node name="DeckCountLabel" type="Label" parent="TableShakeRoot/SafeMargin/HudRoot/CenterZone/PotRow/DeckBox"]
 layout_mode = 2
 text = "Deck 7"
 horizontal_alignment = 1
 
-[node name="InterruptTimerBar" type="ProgressBar" parent="TableShakeRoot/CenterZone"]
+[node name="InterruptTimerBar" type="ProgressBar" parent="TableShakeRoot/SafeMargin/HudRoot/CenterZone"]
 visible = false
 layout_mode = 1
 anchors_preset = 7
@@ -205,14 +238,14 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -150.0
-offset_top = -24.0
+offset_top = -20.0
 offset_right = 150.0
-offset_bottom = -12.0
+offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 0
 show_percentage = false
 
-[node name="TargetHintLabel" type="Label" parent="TableShakeRoot/CenterZone"]
+[node name="TargetHintLabel" type="Label" parent="TableShakeRoot/SafeMargin/HudRoot/CenterZone"]
 visible = false
 layout_mode = 1
 anchors_preset = 7
@@ -220,66 +253,66 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -280.0
-offset_top = -58.0
-offset_right = 280.0
-offset_bottom = -32.0
+offset_left = -236.0
+offset_top = -52.0
+offset_right = 236.0
+offset_bottom = -26.0
 grow_horizontal = 2
 grow_vertical = 0
 text = "Tap an opponent above to target"
 horizontal_alignment = 1
 
-[node name="BottomDock" type="Control" parent="TableShakeRoot"]
+[node name="BottomDock" type="HBoxContainer" parent="TableShakeRoot/SafeMargin/HudRoot"]
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = 12
+anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = -242.0
 grow_horizontal = 2
-grow_vertical = 2
+grow_vertical = 0
+theme_override_constants/separation = 14
 mouse_filter = 2
 
-[node name="LeftHandArea" type="Control" parent="TableShakeRoot/BottomDock"]
-layout_mode = 1
-offset_left = 24.0
-offset_top = 458.0
-offset_right = 508.0
-offset_bottom = 706.0
+[node name="LeftHandArea" type="Control" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock"]
+custom_minimum_size = Vector2(448, 242)
+layout_mode = 2
 mouse_filter = 2
 
-[node name="HandTitleLabel" type="Label" parent="TableShakeRoot/BottomDock/LeftHandArea"]
+[node name="HandTitleLabel" type="Label" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea"]
 layout_mode = 1
 offset_left = 4.0
 offset_top = 0.0
-offset_right = 278.0
+offset_right = 260.0
 offset_bottom = 22.0
 text = "Your Hand"
 
-[node name="CardsAnchor" type="Control" parent="TableShakeRoot/BottomDock/LeftHandArea"]
+[node name="CardsAnchor" type="Control" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea"]
 layout_mode = 1
 offset_left = 0.0
 offset_top = 24.0
-offset_right = 282.0
+offset_right = 266.0
 offset_bottom = 236.0
 mouse_filter = 2
 
-[node name="LocalStatsPanel" type="PanelContainer" parent="TableShakeRoot/BottomDock/LeftHandArea"]
+[node name="LocalStatsPanel" type="PanelContainer" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea"]
 layout_mode = 1
-offset_left = 294.0
+offset_left = 274.0
 offset_top = 24.0
-offset_right = 494.0
-offset_bottom = 226.0
+offset_right = 448.0
+offset_bottom = 228.0
 
-[node name="VBox" type="VBoxContainer" parent="TableShakeRoot/BottomDock/LeftHandArea/LocalStatsPanel"]
+[node name="VBox" type="VBoxContainer" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/LocalStatsPanel"]
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 8
 
-[node name="AvatarRow" type="Control" parent="TableShakeRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox"]
-custom_minimum_size = Vector2(76, 76)
+[node name="AvatarRow" type="Control" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox"]
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="AvatarIcon" type="TextureRect" parent="TableShakeRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/AvatarRow"]
+[node name="AvatarIcon" type="TextureRect" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/AvatarRow"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -293,7 +326,7 @@ grow_vertical = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="AvatarFrame" type="TextureRect" parent="TableShakeRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/AvatarRow"]
+[node name="AvatarFrame" type="TextureRect" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/AvatarRow"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -303,45 +336,43 @@ grow_vertical = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NameLabel" type="Label" parent="TableShakeRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox"]
+[node name="NameLabel" type="Label" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox"]
 layout_mode = 2
 text = "You"
 horizontal_alignment = 1
 text_overrun_behavior = 3
 clip_text = true
 
-[node name="CoinRow" type="HBoxContainer" parent="TableShakeRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox"]
+[node name="CoinRow" type="HBoxContainer" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox"]
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 6
 
-[node name="CoinPouch" type="TextureRect" parent="TableShakeRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/CoinRow"]
-custom_minimum_size = Vector2(36, 36)
+[node name="CoinPouch" type="TextureRect" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/CoinRow"]
+custom_minimum_size = Vector2(34, 34)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="CoinsLabel" type="Label" parent="TableShakeRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/CoinRow"]
+[node name="CoinsLabel" type="Label" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/CoinRow"]
 layout_mode = 2
 text = "2 Coins"
 
-[node name="ActionsPanel" type="PanelContainer" parent="TableShakeRoot/BottomDock"]
-layout_mode = 1
-offset_left = 532.0
-offset_top = 458.0
-offset_right = 1256.0
-offset_bottom = 704.0
+[node name="ActionsPanel" type="PanelContainer" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 
-[node name="VBox" type="VBoxContainer" parent="TableShakeRoot/BottomDock/ActionsPanel"]
+[node name="VBox" type="VBoxContainer" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock/ActionsPanel"]
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 10
 
-[node name="HeaderRow" type="HBoxContainer" parent="TableShakeRoot/BottomDock/ActionsPanel/VBox"]
+[node name="HeaderRow" type="HBoxContainer" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock/ActionsPanel/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="ChronicleLabel" type="Label" parent="TableShakeRoot/BottomDock/ActionsPanel/VBox/HeaderRow"]
+[node name="ChronicleLabel" type="Label" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock/ActionsPanel/VBox/HeaderRow"]
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -349,83 +380,93 @@ text = "Match started"
 text_overrun_behavior = 3
 clip_text = true
 
-[node name="TurnTimerLabel" type="Label" parent="TableShakeRoot/BottomDock/ActionsPanel/VBox/HeaderRow"]
+[node name="TurnTimerLabel" type="Label" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock/ActionsPanel/VBox/HeaderRow"]
 visible = false
 layout_mode = 2
 vertical_alignment = 1
 horizontal_alignment = 2
 text = "23s"
 
-[node name="ActionTimerBar" type="ProgressBar" parent="TableShakeRoot/BottomDock/ActionsPanel/VBox"]
+[node name="ActionTimerBar" type="ProgressBar" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock/ActionsPanel/VBox"]
 visible = false
 custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
 show_percentage = false
 
-[node name="RowGeneral" type="HBoxContainer" parent="TableShakeRoot/BottomDock/ActionsPanel/VBox"]
+[node name="RowGeneral" type="HBoxContainer" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock/ActionsPanel/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
-[node name="RowRoles" type="HBoxContainer" parent="TableShakeRoot/BottomDock/ActionsPanel/VBox"]
+[node name="RowRoles" type="HBoxContainer" parent="TableShakeRoot/SafeMargin/HudRoot/BottomDock/ActionsPanel/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
-[node name="EmotePopover" type="PanelContainer" parent="TableShakeRoot"]
+[node name="EmotePopover" type="PanelContainer" parent="TableShakeRoot/SafeMargin/HudRoot"]
 visible = false
 layout_mode = 1
-offset_left = 24.0
-offset_top = 362.0
-offset_right = 312.0
-offset_bottom = 446.0
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = -384.0
+offset_right = 256.0
+offset_bottom = -252.0
+grow_vertical = 0
 
-[node name="VBox" type="VBoxContainer" parent="TableShakeRoot/EmotePopover"]
+[node name="VBox" type="VBoxContainer" parent="TableShakeRoot/SafeMargin/HudRoot/EmotePopover"]
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 6
 
-[node name="EmoteTitle" type="Label" parent="TableShakeRoot/EmotePopover/VBox"]
+[node name="EmoteTitle" type="Label" parent="TableShakeRoot/SafeMargin/HudRoot/EmotePopover/VBox"]
 visible = false
 layout_mode = 2
 text = "Quick Emotes"
 
-[node name="EmoteGrid" type="GridContainer" parent="TableShakeRoot/EmotePopover/VBox"]
+[node name="EmoteGrid" type="GridContainer" parent="TableShakeRoot/SafeMargin/HudRoot/EmotePopover/VBox"]
 layout_mode = 2
 columns = 3
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 6
 
-[node name="ChatDrawer" type="PanelContainer" parent="TableShakeRoot"]
+[node name="ChatDrawer" type="PanelContainer" parent="TableShakeRoot/SafeMargin/HudRoot"]
 visible = false
 layout_mode = 1
-offset_left = 390.0
-offset_top = 180.0
-offset_right = 890.0
-offset_bottom = 446.0
+anchor_left = 0.5
+anchor_top = 0.44
+anchor_right = 0.5
+anchor_bottom = 0.44
+offset_left = -240.0
+offset_top = -125.0
+offset_right = 240.0
+offset_bottom = 125.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="TableShakeRoot/ChatDrawer"]
+[node name="VBox" type="VBoxContainer" parent="TableShakeRoot/SafeMargin/HudRoot/ChatDrawer"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="TopRow" type="HBoxContainer" parent="TableShakeRoot/ChatDrawer/VBox"]
+[node name="TopRow" type="HBoxContainer" parent="TableShakeRoot/SafeMargin/HudRoot/ChatDrawer/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="ChatTitle" type="Label" parent="TableShakeRoot/ChatDrawer/VBox/TopRow"]
+[node name="ChatTitle" type="Label" parent="TableShakeRoot/SafeMargin/HudRoot/ChatDrawer/VBox/TopRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Table Chat"
 
-[node name="CloseChatButton" type="Button" parent="TableShakeRoot/ChatDrawer/VBox/TopRow"]
-custom_minimum_size = Vector2(68, 28)
+[node name="CloseChatButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/ChatDrawer/VBox/TopRow"]
+custom_minimum_size = Vector2(80, 48)
 layout_mode = 2
 text = "Close"
 
-[node name="ChatScroll" type="ScrollContainer" parent="TableShakeRoot/ChatDrawer/VBox"]
+[node name="ChatScroll" type="ScrollContainer" parent="TableShakeRoot/SafeMargin/HudRoot/ChatDrawer/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="ChatLog" type="RichTextLabel" parent="TableShakeRoot/ChatDrawer/VBox/ChatScroll"]
+[node name="ChatLog" type="RichTextLabel" parent="TableShakeRoot/SafeMargin/HudRoot/ChatDrawer/VBox/ChatScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -433,20 +474,71 @@ bbcode_enabled = true
 scroll_following = true
 fit_content = true
 
-[node name="InputRow" type="HBoxContainer" parent="TableShakeRoot/ChatDrawer/VBox"]
+[node name="InputRow" type="HBoxContainer" parent="TableShakeRoot/SafeMargin/HudRoot/ChatDrawer/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="ChatInput" type="LineEdit" parent="TableShakeRoot/ChatDrawer/VBox/InputRow"]
+[node name="ChatInput" type="LineEdit" parent="TableShakeRoot/SafeMargin/HudRoot/ChatDrawer/VBox/InputRow"]
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 max_length = 80
 placeholder_text = "Message the table..."
 
-[node name="SendButton" type="Button" parent="TableShakeRoot/ChatDrawer/VBox/InputRow"]
-custom_minimum_size = Vector2(74, 34)
+[node name="SendButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/ChatDrawer/VBox/InputRow"]
+custom_minimum_size = Vector2(82, 48)
 layout_mode = 2
 text = "Send"
+
+[node name="LedgerDrawer" type="PanelContainer" parent="TableShakeRoot/SafeMargin/HudRoot"]
+visible = false
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.44
+anchor_right = 0.5
+anchor_bottom = 0.44
+offset_left = -255.0
+offset_top = -130.0
+offset_right = 255.0
+offset_bottom = 130.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="TableShakeRoot/SafeMargin/HudRoot/LedgerDrawer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TopRow" type="HBoxContainer" parent="TableShakeRoot/SafeMargin/HudRoot/LedgerDrawer/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LedgerTitle" type="Label" parent="TableShakeRoot/SafeMargin/HudRoot/LedgerDrawer/VBox/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Claim History"
+
+[node name="CloseLedgerButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/LedgerDrawer/VBox/TopRow"]
+custom_minimum_size = Vector2(80, 48)
+layout_mode = 2
+text = "Close"
+
+[node name="DeadRolesLabel" type="Label" parent="TableShakeRoot/SafeMargin/HudRoot/LedgerDrawer/VBox"]
+layout_mode = 2
+text = "Exposed Roles: None yet"
+autowrap_mode = 2
+
+[node name="LedgerScroll" type="ScrollContainer" parent="TableShakeRoot/SafeMargin/HudRoot/LedgerDrawer/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="LedgerLog" type="RichTextLabel" parent="TableShakeRoot/SafeMargin/HudRoot/LedgerDrawer/VBox/LedgerScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+bbcode_enabled = true
+scroll_following = true
+fit_content = true
 
 [node name="AnimatorLayer" type="Control" parent="."]
 layout_mode = 1
