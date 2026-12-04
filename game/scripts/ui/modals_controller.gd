@@ -146,7 +146,7 @@ func _process(delta: float) -> void:
 	if _modal_timer_remaining <= 3.0 and _modal_timer_remaining > 0.0:
 		if sec_ceil != _last_tick_sec:
 			_last_tick_sec = sec_ceil
-			if _audio != null:
+			if _audio != null and _active_mode != "interrupt":
 				_audio.play_sfx("timer_tick")
 		var pulse: float = 0.60 + 0.40 * sin(Time.get_ticks_msec() * 0.015)
 		_modal_timer_bar.modulate = Color(1.0, pulse, pulse, 1.0)
@@ -259,12 +259,13 @@ func show_rules_cheat_sheet() -> void:
 
 	var close_btn: Button = Button.new()
 	close_btn.text = "Close"
-	close_btn.custom_minimum_size = Vector2(150.0, 44.0)
+	close_btn.custom_minimum_size = Vector2(150.0, 48.0)
 	MedievalTheme.style_button(close_btn, "slate", 16)
 	close_btn.pressed.connect(hide_modal)
 	_footer_row.add_child(close_btn)
 
 	_open_animated()
+	close_btn.grab_focus()
 
 
 func sync_from_state(state: Dictionary, local_id: String, name_lookup: Dictionary) -> void:
@@ -385,6 +386,7 @@ func _show_interrupt(phase: int, pending: Dictionary, local_id: String, state_ve
 			_buttons_row.add_child(blk_btn)
 
 	_open_animated()
+	pass_btn.grab_focus()
 
 
 func _show_lose_card(state: Dictionary, local_id: String) -> void:
@@ -538,6 +540,7 @@ func _show_game_over(state: Dictionary, local_id: String, name_lookup: Dictionar
 	_footer_row.add_child(menu_btn)
 
 	_open_animated()
+	replay_btn.grab_focus()
 
 
 func _open_animated() -> void:

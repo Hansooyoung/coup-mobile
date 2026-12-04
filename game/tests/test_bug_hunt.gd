@@ -1,0 +1,339 @@
+# res://tests/test_bug_hunt.gd
+# godot --headless --path . --script res://tests/test_bug_hunt.gd
+extends SceneTree
+
+## Adversarial 5-layer Bug-Hunter for Coup: Court of Intrigue.
+## Every test returns bool; a runtime SCRIPT ERROR aborts that function (returning null),
+## which _run_sync / _run_async records as failed += 1 so Godot never falsely passes CI.
+
+var passed: int = 0
+var failed: int = 0
+
+var _main_inst: MainCoordinator = null
+
+
+func _initialize() -> void:
+	await _run_all()
+	print("BUG HUNT RESULTS: %d passed, %d failed" % [passed, failed])
+	quit(1 if failed > 0 else 0)
+
+
+func assert_true(cond: bool, label: String) -> void:
+	if cond:
+		passed += 1
+	else:
+		failed += 1
+		push_error("BUG FOUND [%s]" % label)
+
+
+func _run_sync(label: String, fn: Callable) -> void:
+	var ok: bool = bool(fn.call())
+	if not ok:
+		failed += 1
+		push_error("BUG FOUND [test aborted or returned false: %s]" % label)
+
+
+func _run_async(label: String, fn: Callable) -> void:
+	var ok: bool = bool(await fn.call())
+	if not ok:
+		failed += 1
+		push_error("BUG FOUND [async test aborted or returned false: %s]" % label)
+
+
+func _run_all() -> void:
+	await process_frame
+	_run_sync("fsm_and_card_conservation", _test_illegal_fsm_and_card_conservation)
+	_run_sync("120_adversarial_fuzz_matches", _test_120_adversarial_fuzz_matches)
+	_run_sync("sanitization_and_privacy", _test_sanitization_and_privacy_invariants)
+	await _run_async("ui_lifecycle_and_orphans", _test_full_ui_lifecycle_and_orphans)
+
+
+func _verify_deck_and_coin_invariants(engine: CoupEngine, state: Dictionary, tag: String) -> void:
+	var phase: int = int(state.get("phase", 0))
+	var players: Array = state.get("players", []) as Array
+	var total_cards: int = int(state.get("deck_count", -1))
+	for p_var: Variant in players:
+		var p: Dictionary = p_var as Dictionary
+		var coins: int = int(p.get("coins", -1))
+		assert_true(coins >= 0, "%s:non_negative_coins:%s" % [tag, str(p.get("id", ""))])
+		var cards: Array = p.get("cards", []) as Array
+		total_cards += cards.size()
+		if not bool(p.get("alive", true)):
+			for c_var: Variant in cards:
+				assert_true(bool((c_var as Dictionary).get("revealed", false)), "%s:dead_player_all_revealed" % tag)
+	if phase == CoupTypes.Phase.EXCHANGE:
+		var pend: Dictionary = state.get("pending", {}) as Dictionary
+		var actor_id: String = str(pend.get("actor_id", ""))
+		var actor_view: Dictionary = engine.sanitize_for(actor_id)
+		var actor_pend: Dictionary = actor_view.get("pending", {}) as Dictionary
+		var ex_pool: Array = actor_pend.get("exchange_pool", []) as Array
+		var keep_n: int = int(actor_pend.get("exchange_keep_count", 0))
+		var held_drawn: int = maxi(0, ex_pool.size() - keep_n)
+		assert_true(total_cards + held_drawn == 15, "%s:exchange_total_15_got_%d_%d" % [tag, total_cards, held_drawn])
+	else:
+		assert_true(total_cards == 15, "%s:total_cards_15_got_%d" % [tag, total_cards])
+	assert_true(engine != null, "%s:engine_alive" % tag)
+
+
+func _step_any_bot(eng: CoupEngine, pers_by_id: Dictionary, rng: RandomNumberGenerator) -> void:
+	var phase: int = eng.get_phase()
+	if phase == CoupTypes.Phase.ACTION:
+		var curr: String = eng.get_current_player_id()
+		var st: Dictionary = eng.sanitize_for(curr)
+		var act: Dictionary = CoupBot.decide_action(st, curr, int(pers_by_id.get(curr, 0)), rng)
+		eng.declare_action(curr, int(act["action"]), str(act["target_id"]))
+	elif phase == CoupTypes.Phase.LOSE_CARD:
+		var lq: Array[String] = eng.get_loss_queue()
+		if not lq.is_empty():
+			var victim: String = lq[0]
+			var idx: int = CoupBot.decide_lose_card(eng.sanitize_for(victim), victim, int(pers_by_id.get(victim, 0)), rng)
+			eng.choose_lose_card(victim, idx)
+	elif phase == CoupTypes.Phase.EXCHANGE:
+		var snap: Dictionary = eng.sanitize_for("")
+		var actor_id: String = str((snap["pending"] as Dictionary).get("actor_id", ""))
+		var keep: Array[int] = CoupBot.decide_exchange(eng.sanitize_for(actor_id), actor_id, int(pers_by_id.get(actor_id, 0)), rng)
+		eng.choose_exchange(actor_id, keep)
+	elif phase == CoupTypes.Phase.ACTION_CHALLENGE or phase == CoupTypes.Phase.BLOCK or phase == CoupTypes.Phase.BLOCK_CHALLENGE:
+		var snap: Dictionary = eng.sanitize_for("")
+		var pending: Dictionary = snap["pending"] as Dictionary
+		var eligible: Array = pending.get("eligible_responders", []) as Array
+		var passed_arr: Array = pending.get("passed_ids", []) as Array
+		for resp_var: Variant in eligible:
+			var resp_id: String = str(resp_var)
+			if resp_id in passed_arr:
+				continue
+			var resp_st: Dictionary = eng.sanitize_for(resp_id)
+			var react: Dictionary = CoupBot.decide_reaction(resp_st, resp_id, int(pers_by_id.get(resp_id, 0)), rng)
+			var mode: String = str(react.get("mode", "pass"))
+			if mode == "challenge":
+				eng.challenge(resp_id)
+			elif mode == "block":
+				eng.block(resp_id, int(react.get("role", CoupTypes.Role.CONTESSA)))
+			else:
+				eng.pass_reaction(resp_id)
+			return
+
+
+func _test_illegal_fsm_and_card_conservation() -> bool:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 4242
+	var eng: CoupEngine = CoupEngine.new(rng)
+	var specs: Array[Dictionary] = [
+		{"id": "p1", "name": "Alice", "is_bot": false},
+		{"id": "p2", "name": "Bob", "is_bot": true, "bot_personality": 0},
+		{"id": "p3", "name": "Cara", "is_bot": true, "bot_personality": 1},
+	]
+	var init_res: Dictionary = eng.start_game(specs)
+	assert_true(bool(init_res.get("ok", false)), "init_3p_ok")
+
+	var st0: Dictionary = eng.sanitize_for("p1")
+	_verify_deck_and_coin_invariants(eng, st0, "init_3p")
+	var v0: int = int(st0.get("state_version", 0))
+
+	# Out-of-turn action must fail without mutating state_version
+	var r1: Dictionary = eng.declare_action("p2", CoupTypes.ActionType.INCOME, "")
+	assert_true(not bool(r1.get("ok", false)), "reject_out_of_turn")
+	assert_true(int(eng.sanitize_for("p1").get("state_version", -1)) == v0, "out_of_turn_no_mutate")
+
+	# Insufficient coins for Assassinate & Coup (starts with 2 coins)
+	assert_true(not bool(eng.declare_action("p1", CoupTypes.ActionType.ASSASSINATE, "p2").get("ok", false)), "reject_broke_assassinate")
+	assert_true(not bool(eng.declare_action("p1", CoupTypes.ActionType.COUP, "p2").get("ok", false)), "reject_broke_coup")
+
+	# Self-targeting must fail
+	assert_true(not bool(eng.declare_action("p1", CoupTypes.ActionType.STEAL, "p1").get("ok", false)), "reject_self_steal")
+
+	# Wrong-phase challenge/block/pass must fail
+	assert_true(not bool(eng.challenge("p2").get("ok", false)), "reject_wrong_phase_challenge")
+	assert_true(not bool(eng.block("p2", CoupTypes.Role.CAPTAIN).get("ok", false)), "reject_wrong_phase_block")
+	assert_true(not bool(eng.pass_reaction("p2").get("ok", false)), "reject_wrong_phase_pass")
+
+	# Mandatory coup >= 10 coins check during mixed active play
+	var pers: Dictionary = {"p2": 0, "p3": 1}
+	var guard: int = 0
+	var mandatory_tested: bool = false
+	while eng.get_phase() != CoupTypes.Phase.GAME_OVER and guard < 240:
+		guard += 1
+		var st: Dictionary = eng.sanitize_for("p1")
+		var cur_p: String = eng.get_current_player_id()
+		if eng.get_phase() == CoupTypes.Phase.ACTION and cur_p == "p1":
+			var p1_coins: int = int((st.get("players", [])[0] as Dictionary).get("coins", 0))
+			var target_id: String = "p2" if bool((st.get("players", [])[1] as Dictionary).get("alive", false)) else "p3"
+			if p1_coins >= CoupTypes.MANDATORY_COUP_COINS:
+				mandatory_tested = true
+				assert_true(not bool(eng.declare_action("p1", CoupTypes.ActionType.INCOME, "").get("ok", false)), "reject_income_at_10_plus")
+				eng.declare_action("p1", CoupTypes.ActionType.COUP, target_id)
+			else:
+				eng.declare_action("p1", CoupTypes.ActionType.TAX, "")
+		elif eng.get_phase() == CoupTypes.Phase.LOSE_CARD and not eng.get_loss_queue().is_empty() and eng.get_loss_queue()[0] == "p1":
+			eng.choose_lose_card("p1", 0)
+		elif eng.get_phase() == CoupTypes.Phase.EXCHANGE and str((st.get("pending", {}) as Dictionary).get("actor_id", "")) == "p1":
+			var keep: Array[int] = CoupBot.decide_exchange(st, "p1", 0, rng)
+			eng.choose_exchange("p1", keep)
+		elif (eng.get_phase() == CoupTypes.Phase.ACTION_CHALLENGE or eng.get_phase() == CoupTypes.Phase.BLOCK or eng.get_phase() == CoupTypes.Phase.BLOCK_CHALLENGE):
+			var pend: Dictionary = st.get("pending", {}) as Dictionary
+			var elig: Array = pend.get("eligible_responders", []) as Array
+			var passed_ids: Array = pend.get("passed_ids", []) as Array
+			if ("p1" in elig) and not ("p1" in passed_ids):
+				eng.pass_reaction("p1")
+			else:
+				_step_any_bot(eng, pers, rng)
+		else:
+			_step_any_bot(eng, pers, rng)
+		_verify_deck_and_coin_invariants(eng, eng.sanitize_for("p1"), "fsm_guard_%d" % guard)
+	assert_true(mandatory_tested or eng.get_phase() == CoupTypes.Phase.GAME_OVER, "fsm_loop_resolved")
+	return true
+
+
+func _test_120_adversarial_fuzz_matches() -> bool:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 20261204
+	var completed: int = 0
+	for m: int in range(120):
+		var pcount: int = 2 + (m % 5)
+		var roster: Array[Dictionary] = []
+		var pers: Dictionary = {}
+		for i: int in range(pcount):
+			var pid: String = "p%d" % (i + 1)
+			var ptype: int = (m + i) % 4
+			pers[pid] = ptype
+			roster.append({
+				"id": pid,
+				"name": "Bot%d" % (i + 1),
+				"is_bot": true,
+				"bot_personality": ptype,
+			})
+		var eng: CoupEngine = CoupEngine.new(rng)
+		assert_true(bool(eng.start_game(roster).get("ok", false)), "fuzz_start_%d" % m)
+		var steps: int = 0
+		while eng.get_phase() != CoupTypes.Phase.GAME_OVER and steps < 600:
+			steps += 1
+			if steps % 19 == 0:
+				eng.choose_lose_card("p1", 99)
+				eng.choose_exchange("p1", [99])
+				eng.block("p1", 99)
+			_step_any_bot(eng, pers, rng)
+			if steps % 20 == 0:
+				_verify_deck_and_coin_invariants(eng, eng.sanitize_for("p1"), "fuzz_m%d_s%d" % [m, steps])
+		var final_st: Dictionary = eng.sanitize_for("p1")
+		if eng.get_phase() == CoupTypes.Phase.GAME_OVER:
+			completed += 1
+			_verify_deck_and_coin_invariants(eng, final_st, "fuzz_end_%d" % m)
+			assert_true(not bool(eng.declare_action("p1", CoupTypes.ActionType.INCOME, "").get("ok", false)), "reject_post_gameover_%d" % m)
+	assert_true(completed == 120, "all_120_fuzz_matches_finished_got_%d" % completed)
+	return true
+
+
+func _test_sanitization_and_privacy_invariants() -> bool:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 555
+	var eng: CoupEngine = CoupEngine.new(rng)
+	eng.start_game([
+		{"id": "p1", "name": "Alice", "is_bot": false},
+		{"id": "p2", "name": "Bob", "is_bot": true, "bot_personality": 0},
+	])
+	var p1_view: Dictionary = eng.sanitize_for("p1")
+	var pls: Array = p1_view.get("players", []) as Array
+	assert_true(pls.size() == 2, "privacy_two_players")
+	for pv: Variant in pls:
+		var pd: Dictionary = pv as Dictionary
+		var pid: String = str(pd.get("id", ""))
+		for cv: Variant in (pd.get("cards", []) as Array):
+			var cd: Dictionary = cv as Dictionary
+			if pid == "p1":
+				assert_true(int(cd.get("role", -1)) >= 0, "local_sees_own_roles")
+			elif not bool(cd.get("revealed", false)):
+				assert_true(int(cd.get("role", -2)) == CoupTypes.ROLE_HIDDEN, "no_opponent_role_leak")
+
+	var net: CoupNetwork = CoupNetwork.new()
+	net.host_offline_solo("  [b][color=red]Player[/color][/b]\n\r   ", "bard")
+	var received: Array[String] = []
+	net.chat_message_received.connect(func(_sid: String, _sn: String, txt: String, _em: bool) -> void:
+		received.append(txt)
+	)
+	net.send_chat_message("   \n\r   ", false)
+	assert_true(received.is_empty(), "empty_whitespace_chat_ignored")
+	var long_msg: String = "A".repeat(200)
+	net.send_chat_message(long_msg, false)
+	assert_true(received.size() == 1 and received[0].length() <= 80, "chat_length_capped_80")
+	net.stop_network()
+	net.free()
+	return true
+
+
+func _test_full_ui_lifecycle_and_orphans() -> bool:
+	var before_orphans: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+
+	var main_packed: PackedScene = load("res://scenes/main.tscn") as PackedScene
+	assert_true(main_packed != null, "hunt_main_packed")
+	_main_inst = main_packed.instantiate() as MainCoordinator
+	assert_true(_main_inst != null, "hunt_main_inst")
+	root.add_child(_main_inst)
+	await process_frame
+	await process_frame
+
+	var screen_host: Control = _main_inst.get_node("ScreenHost") as Control
+	assert_true(screen_host.get_child_count() == 1 and (screen_host.get_child(0) is MainMenuScreen), "hunt_boot_main_menu")
+
+	# Flow 1: Open LAN Lobby -> Host -> Leave -> Back
+	_main_inst._on_open_lan_lobby("BugHunter", "knight")
+	for _i: int in range(16):
+		await create_timer(0.03).timeout
+	assert_true(screen_host.get_child(screen_host.get_child_count() - 1) is LanLobbyScreen, "hunt_lan_mounted")
+	var lobby: LanLobbyScreen = screen_host.get_child(screen_host.get_child_count() - 1) as LanLobbyScreen
+	lobby._on_host_pressed()
+	var net: CoupNetwork = _main_inst.get_node("CoupNetwork") as CoupNetwork
+	assert_true(net.is_host_node(), "hunt_lan_hosted")
+	lobby._on_leave_room_pressed()
+	lobby._on_back_pressed()
+	for _i: int in range(16):
+		await create_timer(0.03).timeout
+	assert_true(screen_host.get_child(screen_host.get_child_count() - 1) is MainMenuScreen, "hunt_back_to_menu")
+
+	# Flow 2: Start 6P Solo -> Drawers/Speed -> Modals -> Play Again Reset
+	_main_inst._on_solo_start("BugHunter", "bard", 6, "mixed")
+	for _i: int in range(24):
+		await create_timer(0.05).timeout
+	var tbl: GameTableScreen = screen_host.get_child(screen_host.get_child_count() - 1) as GameTableScreen
+	assert_true(tbl != null, "hunt_6p_gametable_mounted")
+	if tbl != null:
+		assert_true(tbl._local_card_views.size() == 2, "hunt_2_local_cards")
+		for ci: int in range(2):
+			var cv: CardView = tbl._local_card_views[ci]
+			assert_true(cv.modulate.a > 0.9, "hunt_card_visible_%d" % ci)
+			assert_true(cv.position.distance_to(cv.rest_local_pos) < 1.0, "hunt_card_rest_pos_%d" % ci)
+
+		tbl._speed_btn.pressed.emit()
+		assert_true(tbl._speed_btn.text == "2x", "hunt_speed_2x_toggle")
+		tbl._ledger_toggle_btn.pressed.emit()
+		assert_true(tbl._ledger_drawer.visible, "hunt_ledger_opens")
+		tbl._emote_toggle_btn.pressed.emit()
+		assert_true(tbl._emote_popover.visible and not tbl._ledger_drawer.visible, "hunt_emote_closes_ledger")
+		tbl._chat_toggle_btn.pressed.emit()
+		assert_true(tbl._chat_drawer.visible and not tbl._emote_popover.visible, "hunt_chat_closes_emote")
+
+		var modals: ModalsController = _main_inst.get_node("ModalsController") as ModalsController
+		modals.show_rules_cheat_sheet()
+		assert_true(modals.visible, "hunt_modal_opens")
+		modals.hide_modal()
+
+		_main_inst._on_play_again()
+		for _i: int in range(24):
+			await create_timer(0.05).timeout
+		var tbl2: GameTableScreen = screen_host.get_child(screen_host.get_child_count() - 1) as GameTableScreen
+		assert_true(tbl2 != null and tbl2._local_card_views.size() == 2, "hunt_replay_remounts_cards")
+		if tbl2 != null:
+			for ci2: int in range(2):
+				var cv2: CardView = tbl2._local_card_views[ci2]
+				assert_true(cv2.modulate.a > 0.9, "hunt_replay_card_visible_%d" % ci2)
+
+	var ac: Node = _main_inst.get_node_or_null("AudioController")
+	if ac != null and ac.has_method("stop_all"):
+		ac.call("stop_all")
+	_main_inst.queue_free()
+	_main_inst = null
+	for _i: int in range(6):
+		await process_frame
+
+	var after_orphans: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	assert_true(after_orphans <= before_orphans, "no_orphan_node_leak_before_%d_after_%d" % [before_orphans, after_orphans])
+	return true

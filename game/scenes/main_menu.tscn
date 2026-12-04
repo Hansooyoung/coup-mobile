@@ -179,15 +179,15 @@ theme_override_constants/separation = 10
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_stretch_ratio = 1.2
-text = "How to Play"
+size_flags_stretch_ratio = 1.1
+text = "Rules"
 
 [node name="BgmButton" type="Button" parent="SafeMargin/Columns/RightCol/PlayPanel/VBox/UtilRow"]
-custom_minimum_size = Vector2(134, 48)
+custom_minimum_size = Vector2(120, 48)
 layout_mode = 2
 text = "Music On"
 
 [node name="SfxButton" type="Button" parent="SafeMargin/Columns/RightCol/PlayPanel/VBox/UtilRow"]
-custom_minimum_size = Vector2(134, 48)
+custom_minimum_size = Vector2(120, 48)
 layout_mode = 2
 text = "Sound On"
