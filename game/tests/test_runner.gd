@@ -78,12 +78,28 @@ func _process(delta: float) -> bool:
 		var st_after: Dictionary = net.get_local_state()
 		assert_true(int(st_after.get("state_version", 0)) > prev_ver, "solo_turn_advances_state")
 		_live_elapsed = 0.0
-	elif _live_stage == 1 and _live_elapsed >= 0.45:
+	elif _live_stage == 1 and _live_elapsed >= 1.10:
 		var screen_host: Control = _live_main.get_node("ScreenHost") as Control
 		assert_true(screen_host != null and screen_host.get_child_count() == 1, "solo_game_table_mounted")
 		if screen_host != null and screen_host.get_child_count() == 1:
 			var active: Node = screen_host.get_child(0)
 			assert_true(active is GameTableScreen, "solo_active_is_gametable")
+			if active is GameTableScreen:
+				var tbl: GameTableScreen = active as GameTableScreen
+				assert_true(tbl._local_card_views.size() == 2, "local_cards_count")
+				for ci: int in range(tbl._local_card_views.size()):
+					var card_v: CardView = tbl._local_card_views[ci]
+					assert_true(card_v.modulate.a > 0.9, "local_card_visible_%d" % ci)
+					assert_true(card_v.position.distance_to(card_v.rest_local_pos) < 1.0, "local_card_rest_pos_%d" % ci)
+
+		_live_stage = 3
+		_live_elapsed = 0.0
+		_live_main._on_open_lan_lobby("Tester", "bard")
+		return false
+	elif _live_stage == 3 and _live_elapsed >= 0.35:
+		var screen_host_lobby: Control = _live_main.get_node("ScreenHost") as Control
+		var lobby_mounted: bool = screen_host_lobby != null and screen_host_lobby.get_child_count() >= 1 and (screen_host_lobby.get_child(screen_host_lobby.get_child_count() - 1) is LanLobbyScreen)
+		assert_true(lobby_mounted, "lan_lobby_mounted_cleanly")
 		_live_stage = 2
 		_live_elapsed = 0.0
 		var ac: Node = _live_main.get_node_or_null("AudioController")
@@ -91,6 +107,8 @@ func _process(delta: float) -> bool:
 			ac.call("stop_all")
 		_live_main.queue_free()
 		_live_main = null
+		return false
+	elif _live_stage == 3:
 		return false
 	elif _live_stage == 2:
 		if _live_elapsed < 0.15:
@@ -256,7 +274,7 @@ func test_landscape_horseshoe_seat_geometry() -> bool:
 		var viewport: Rect2 = Rect2(Vector2.ZERO, safe_sz)
 		var top_bar: Rect2 = Rect2(0.0, 0.0, safe_sz.x, 48.0)
 		var bottom_dock: Rect2 = Rect2(0.0, safe_sz.y - 242.0, safe_sz.x, 242.0)
-		var center_zone: Rect2 = Rect2(safe_sz.x * 0.5 - 236.0, safe_sz.y * 0.37 - 88.0, 472.0, 224.0)
+		var center_zone: Rect2 = Rect2(safe_sz.x * 0.5 - 236.0, safe_sz.y * 0.41 - 88.0, 472.0, 216.0)
 		var emote_popover: Rect2 = Rect2(0.0, safe_sz.y - 384.0, 256.0, 132.0)
 		var chat_drawer: Rect2 = Rect2(safe_sz.x * 0.5 - 240.0, safe_sz.y * 0.44 - 125.0, 480.0, 250.0)
 		var ledger_drawer: Rect2 = Rect2(safe_sz.x * 0.5 - 255.0, safe_sz.y * 0.44 - 130.0, 510.0, 260.0)

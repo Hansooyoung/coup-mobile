@@ -26,7 +26,6 @@ const ACTION_TIMEOUT_SEC: float = 23.0
 @onready var _target_hint_lbl: Label = $TableShakeRoot/SafeMargin/HudRoot/CenterZone/TargetHintLabel
 @onready var _hand_title_lbl: Label = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/HandTitleLabel
 
-@onready var _top_bar: HBoxContainer = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar
 @onready var _exit_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/ExitButton
 @onready var _bgm_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/BgmButton
 @onready var _sfx_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/SfxButton
@@ -314,7 +313,7 @@ func _style_top_buttons() -> void:
 				_audio.play_sfx("click")
 	)
 
-	MedievalTheme.style_button(_rules_btn, "parchment", 15, false, true, 16)
+	MedievalTheme.style_button(_rules_btn, "slate", 15, false, true, 16)
 	_rules_btn.icon = MedievalTheme.get_ui_icon("help")
 	_rules_btn.expand_icon = true
 	_rules_btn.pressed.connect(func() -> void:
@@ -328,8 +327,12 @@ func _build_local_cards() -> void:
 		var cv: CardView = _card_scene.instantiate() as CardView
 		cv.custom_minimum_size = Vector2(122.0, 174.0)
 		cv.size = Vector2(122.0, 174.0)
-		cv.position = Vector2(float(i) * 130.0, 6.0)
-		cv.rotation_degrees = -3.0 if i == 0 else 3.0
+		var rest_p: Vector2 = Vector2(float(i) * 130.0, 6.0)
+		var rest_rot: float = -3.0 if i == 0 else 3.0
+		cv.rest_local_pos = rest_p
+		cv.rest_rotation_deg = rest_rot
+		cv.position = rest_p
+		cv.rotation_degrees = rest_rot
 		_local_cards_box.add_child(cv)
 		_local_card_views.append(cv)
 
@@ -528,7 +531,7 @@ func _render_local_player(lp: Dictionary, is_my_turn: bool) -> void:
 	_local_avatar_frame.texture = MedievalTheme.get_avatar_frame(frame_state)
 	if active_turn != _was_local_turn:
 		_was_local_turn = active_turn
-		var target_y: float = 4.0 if active_turn else 16.0
+		var target_y: float = 26.0 if active_turn else 34.0
 		var ltw: Tween = create_tween().set_parallel(true)
 		ltw.tween_property(_local_cards_box, "position:y", target_y, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		ltw.tween_property(_local_stats_panel, "modulate", Color(1.06, 1.09, 1.05, 1.0) if active_turn else Color.WHITE, 0.22)
@@ -558,7 +561,10 @@ func _render_local_player(lp: Dictionary, is_my_turn: bool) -> void:
 			var blk_t: String = str(CoupTypes.ROLE_COUNTER_TEXT.get(r, ""))
 			cv.tooltip_text = "%s — %s (%s)" % [r_name, act_t, blk_t] if r >= 0 else ""
 			if was_empty:
-				cv.play_deal_in(_deck_card.global_position, float(i) * 0.14)
+				cv.position = cv.rest_local_pos
+				cv.rotation_degrees = cv.rest_rotation_deg
+				cv.scale = Vector2.ONE
+				cv.modulate.a = 1.0
 			elif rev and not prev_rev:
 				cv.play_burn_slain()
 			elif not rev and prev_role >= 0 and prev_role != r:
@@ -1104,7 +1110,7 @@ func _build_social_bar_and_chat() -> void:
 			_ledger_drawer.visible = false
 	)
 
-	MedievalTheme.style_button(_chat_toggle_btn, "parchment", 14, false, true, 16)
+	MedievalTheme.style_button(_chat_toggle_btn, "slate", 14, false, true, 16)
 	_chat_toggle_btn.pressed.connect(func() -> void:
 		_play_click()
 		_chat_drawer.visible = not _chat_drawer.visible
@@ -1152,7 +1158,7 @@ func _update_claim_ledger(state: Dictionary, _name_lookup: Dictionary) -> void:
 		_ledger_log.append_text("[color=#9EA7B5]No claims logged yet.[/color]\n")
 		return
 	var start_idx: int = maxi(0, log_arr.size() - 24)
-	for idx: int in range(start_idx, log_arr.size()):
+	for idx: int in range(log_arr.size() - 1, start_idx - 1, -1):
 		var entry: Dictionary = log_arr[idx] as Dictionary
 		var turn_num: int = int(entry.get("turn", 0))
 		var summary: String = str(entry.get("summary", entry.get("text", ""))).replace("[", "").replace("]", "")

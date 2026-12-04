@@ -132,7 +132,7 @@ func _build_add_bot_buttons() -> void:
 		var b: Button = Button.new()
 		b.text = title
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0.0, 36.0)
+		b.custom_minimum_size = Vector2(0.0, 48.0)
 		MedievalTheme.style_button(b, "slate", 13)
 		b.pressed.connect(func() -> void:
 			_play_click()
@@ -215,7 +215,7 @@ func _rebuild_rooms_list() -> void:
 
 		var jbtn: Button = Button.new()
 		jbtn.text = "Join"
-		jbtn.custom_minimum_size = Vector2(78.0, 34.0)
+		jbtn.custom_minimum_size = Vector2(84.0, 48.0)
 		MedievalTheme.style_button(jbtn, "crimson", 15)
 		var host_ip: String = str(info.get("host_ip", "127.0.0.1"))
 		var host_port: int = int(info.get("port", CoupNetwork.DEFAULT_PORT))
@@ -306,7 +306,6 @@ func _on_leave_room_pressed() -> void:
 	_status_lbl.text = "Left table."
 	_refresh_room_controls_state(false, false)
 	_rebuild_rooms_list()
-	_on_lobby_updated([])
 	_host_btn.grab_focus()
 	for c: Node in _seats_list.get_children():
 		c.queue_free()

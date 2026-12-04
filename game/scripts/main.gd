@@ -77,10 +77,12 @@ func _on_open_lan_lobby(p_name: String, avatar_key: String) -> void:
 	_cached_avatar = avatar_key
 	_in_solo_mode = false
 	var lobby: LanLobbyScreen = _lobby_scene.instantiate() as LanLobbyScreen
-	lobby.setup(_network, _audio, p_name, avatar_key)
 	lobby.back_requested.connect(func() -> void: _show_main_menu(true))
 	lobby.match_ready_to_play.connect(func() -> void: _open_game_table(true))
-	_swap_screen(lobby, true, func() -> void: _audio.play_bgm("menu", true))
+	_swap_screen(lobby, true, func() -> void:
+		lobby.setup(_network, _audio, p_name, avatar_key)
+		_audio.play_bgm("menu", true)
+	)
 
 
 func _open_game_table(animate: bool) -> void:

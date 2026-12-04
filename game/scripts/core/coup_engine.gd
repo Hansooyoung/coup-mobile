@@ -137,13 +137,13 @@ func get_default_action_fallback(actor_id: String) -> Dictionary:
 	return {"action": _CT.ActionType.INCOME, "target_id": ""}
 
 
-func set_player_connected(player_id: String, is_connected: bool) -> bool:
+func set_player_connected(player_id: String, connected_flag: bool) -> bool:
 	var player: Dictionary = _find_player(player_id)
 	if player.is_empty():
 		return false
-	if bool(player.get("connected", true)) == is_connected:
+	if bool(player.get("connected", true)) == connected_flag:
 		return false
-	player["connected"] = is_connected
+	player["connected"] = connected_flag
 	_state_version += 1
 	return true
 
@@ -550,7 +550,7 @@ func challenge(challenger_id: String) -> Dictionary:
 		var actor_id: String = str(_pending["actor_id"])
 		var actor: Dictionary = _find_player(actor_id)
 		var actor_stats: Dictionary = _stats[actor_id]
-		var action: int = int(_pending["action"])
+		var declared_action: int = int(_pending["action"])
 		var claimed_role: int = int(_pending["claimed_role"])
 		var has_claim: bool = _player_has_role(actor, claimed_role)
 
@@ -572,7 +572,7 @@ func challenge(challenger_id: String) -> Dictionary:
 			"challenger_name": str(challenger["name"]),
 			"accused_id": actor_id,
 			"accused_name": str(actor["name"]),
-			"action": action,
+			"action": declared_action,
 			"role": claimed_role,
 			"bluff_caught": not has_claim,
 			"phase": "action_challenge",
@@ -603,18 +603,18 @@ func challenge(challenger_id: String) -> Dictionary:
 				"reason": "challenge_failed",
 			})
 			_loss_queue.append(challenger_id)
-			if action == _CT.ActionType.TAX or action == _CT.ActionType.EXCHANGE:
+			if declared_action == _CT.ActionType.TAX or declared_action == _CT.ActionType.EXCHANGE:
 				_pending["resume_after_loss"] = "RESOLVE_ACTION"
 			else:
 				var target_id: String = str(_pending.get("target_id", ""))
-				_pending["double_loss_candidate"] = (action == _CT.ActionType.ASSASSINATE and challenger_id == target_id)
+				_pending["double_loss_candidate"] = (declared_action == _CT.ActionType.ASSASSINATE and challenger_id == target_id)
 				_pending["resume_after_loss"] = "TO_BLOCK"
 			_process_loss_queue()
 		else:
 			challenger_stats["challenges_won"] = int(challenger_stats["challenges_won"]) + 1
 			actor_stats["bluffs_caught"] = int(actor_stats["bluffs_caught"]) + 1
 			var cost_paid: int = int(_pending.get("cost_paid", 0))
-			if action == _CT.ActionType.ASSASSINATE and cost_paid > 0:
+			if declared_action == _CT.ActionType.ASSASSINATE and cost_paid > 0:
 				actor["coins"] = int(actor["coins"]) + cost_paid
 				_pending["cost_paid"] = 0
 				_emit_event({

@@ -243,11 +243,13 @@ func _drain_next_toast() -> void:
 
 	toast_panel.reset_size()
 	var w: float = maxf(260.0, toast_panel.size.x)
-	toast_panel.position = Vector2((size.x - w) * 0.5, 142.0)
+	var toast_y_start: float = maxf(180.0, size.y - 284.0)
+	var toast_y_end: float = maxf(168.0, size.y - 296.0)
+	toast_panel.position = Vector2((size.x - w) * 0.5, toast_y_start)
 	toast_panel.modulate.a = 0.0
 	var tw: Tween = create_tween()
 	tw.tween_property(toast_panel, "modulate:a", 1.0, 0.16)
-	tw.parallel().tween_property(toast_panel, "position:y", 128.0, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(toast_panel, "position:y", toast_y_end, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(1.45)
 	tw.tween_property(toast_panel, "modulate:a", 0.0, 0.25)
 	tw.tween_callback(func() -> void:
@@ -257,16 +259,16 @@ func _drain_next_toast() -> void:
 
 
 func _make_fx_sprite(tex: Texture2D, sz: Vector2, center_global: Vector2) -> TextureRect:
-	var tr: TextureRect = TextureRect.new()
-	tr.texture = tex
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tr.size = sz
-	tr.pivot_offset = sz * 0.5
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(tr)
-	tr.global_position = center_global - sz * 0.5
-	return tr
+	var sprite_rect: TextureRect = TextureRect.new()
+	sprite_rect.texture = tex
+	sprite_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sprite_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	sprite_rect.size = sz
+	sprite_rect.pivot_offset = sz * 0.5
+	sprite_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(sprite_rect)
+	sprite_rect.global_position = center_global - sz * 0.5
+	return sprite_rect
 
 
 func play_action_declaration(from_pos: Vector2, to_pos: Vector2, action: int, role: int, actor_name: String = "", target_name: String = "") -> void:
@@ -442,8 +444,8 @@ func play_card_flight(from_global: Vector2, to_global: Vector2, card_count: int 
 		return
 	var n: int = clampi(card_count, 1, 3)
 	for i: int in range(n):
-		var tr: TextureRect = _make_fx_sprite(tex, Vector2(44.0, 62.0), from_global)
-		tr.rotation_degrees = randf_range(-10.0, 10.0)
+		var card_rect: TextureRect = _make_fx_sprite(tex, Vector2(44.0, 62.0), from_global)
+		card_rect.rotation_degrees = randf_range(-10.0, 10.0)
 		var ctrl: Vector2 = (from_global + to_global) * 0.5 + Vector2(0.0, -48.0 - float(i) * 14.0)
 		var tw: Tween = create_tween()
 		if i > 0:
@@ -452,12 +454,12 @@ func play_card_flight(from_global: Vector2, to_global: Vector2, card_count: int 
 			func(t_val: float) -> void:
 				var p0: Vector2 = from_global.lerp(ctrl, t_val)
 				var p1: Vector2 = ctrl.lerp(to_global, t_val)
-				tr.global_position = p0.lerp(p1, t_val) - Vector2(22.0, 31.0)
-				tr.rotation_degrees = lerpf(-12.0, 6.0, t_val),
+				card_rect.global_position = p0.lerp(p1, t_val) - Vector2(22.0, 31.0)
+				card_rect.rotation_degrees = lerpf(-12.0, 6.0, t_val),
 			0.0, 1.0, duration
 		).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-		tw.tween_property(tr, "modulate:a", 0.0, 0.12)
-		tw.tween_callback(tr.queue_free)
+		tw.tween_property(card_rect, "modulate:a", 0.0, 0.12)
+		tw.tween_callback(card_rect.queue_free)
 
 
 func play_coin_delta_popup(anchor_global: Vector2, delta: int) -> void:

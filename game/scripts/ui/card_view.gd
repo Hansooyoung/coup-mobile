@@ -22,6 +22,9 @@ var _is_selected: bool = false
 var _shader_mat: ShaderMaterial
 var _active_tween: Tween
 var _burn_tween: Tween
+var rest_local_pos: Vector2 = Vector2.ZERO
+var rest_rotation_deg: float = 0.0
+var _deal_serial: int = 0
 
 
 func _ready() -> void:
@@ -56,6 +59,8 @@ func configure(idx: int, role: int, revealed_flag: bool, show_face: bool, mini_m
 
 	_slain_stamp.visible = revealed_flag
 	_slain_stamp.rotation_degrees = -12.0 if not mini_mode else -15.0
+	var stamp_scale: float = 0.48 if mini_mode else 1.0
+	_slain_stamp.scale = Vector2(stamp_scale, stamp_scale)
 	_slain_stamp.modulate = Color(1.0, 1.0, 1.0, 0.92)
 	if _shader_mat != null:
 		_shader_mat.set_shader_parameter("dissolve_amount", 0.0)
@@ -73,20 +78,29 @@ func set_selectable(enabled: bool, selected: bool = false) -> void:
 
 
 func play_deal_in(from_global_pos: Vector2, delay_sec: float = 0.0) -> void:
-	var target_global: Vector2 = global_position
-	modulate.a = 0.0
-	global_position = from_global_pos
-	scale = Vector2(0.45, 0.45)
-	rotation_degrees = -14.0
+	_deal_serial += 1
+	var my_serial: int = _deal_serial
 	_kill_tween()
+	var parent_ctrl: Control = get_parent_control()
+	if from_global_pos.length_squared() < 4.0 or parent_ctrl == null or parent_ctrl.global_position.length_squared() < 4.0:
+		position = rest_local_pos
+		rotation_degrees = rest_rotation_deg
+		scale = Vector2.ONE
+		modulate.a = 1.0
+		return
+	var start_local: Vector2 = parent_ctrl.get_global_transform().affine_inverse() * from_global_pos
+	modulate.a = 0.0
+	position = start_local
+	scale = Vector2(0.45, 0.45)
+	rotation_degrees = rest_rotation_deg - 14.0
 	if delay_sec > 0.0:
 		await get_tree().create_timer(delay_sec).timeout
-		if not is_inside_tree():
+		if not is_inside_tree() or my_serial != _deal_serial:
 			return
 	_active_tween = create_tween().set_parallel(true)
-	_active_tween.tween_property(self, "global_position", target_global, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_active_tween.tween_property(self, "position", rest_local_pos, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_active_tween.tween_property(self, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_active_tween.tween_property(self, "rotation_degrees", 0.0, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_active_tween.tween_property(self, "rotation_degrees", rest_rotation_deg, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_active_tween.tween_property(self, "modulate:a", 1.0, 0.16)
 
 
@@ -107,13 +121,14 @@ func play_flip_reveal(new_role: int, midflip_cb: Callable = Callable(), start_fa
 
 func play_burn_slain() -> void:
 	is_revealed = true
+	var target_stamp: float = 0.48 if is_mini else 1.0
 	_slain_stamp.visible = true
-	_slain_stamp.scale = Vector2(2.1, 2.1)
+	_slain_stamp.scale = Vector2(target_stamp * 2.1, target_stamp * 2.1)
 	_slain_stamp.modulate.a = 0.0
 	if _burn_tween != null and _burn_tween.is_valid():
 		_burn_tween.kill()
 	_burn_tween = create_tween().set_parallel(true)
-	_burn_tween.tween_property(_slain_stamp, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_burn_tween.tween_property(_slain_stamp, "scale", Vector2(target_stamp, target_stamp), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_burn_tween.tween_property(_slain_stamp, "modulate:a", 0.94, 0.18)
 	if _shader_mat != null:
 		_burn_tween.tween_method(
