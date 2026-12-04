@@ -1,0 +1,27 @@
+# Godot 4
+**/.godot/
+.godot/export_credentials.cfg
+
+# Build outputs & logs
+**/build/
+*.apk
+*.aab
+*.pck
+*.log
+*.import.tmp
+
+# Agent/workspace local hooks & temp files
+.agents/
+**/.agents/
+*.tmp
+
+# Secrets & signing keys
+.env
+.env.*
+*.keystore
+*.jks
+
+# OS artifacts
+Thumbs.db
+desktop.ini
+.DS_Store
