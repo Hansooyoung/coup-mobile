@@ -1,0 +1,577 @@
+class_name TableAnimator
+extends Control
+
+## Orchestrates Medieval Coup animations (coins flight, target dashed cyan beam, sword clash, shield block, dagger strike, Coup stamp, banner unfurl, toast queue, confetti).
+
+var _beam_active: bool = false
+var _beam_from: Vector2 = Vector2.ZERO
+var _beam_to: Vector2 = Vector2.ZERO
+var _beam_phase: float = 0.0
+
+var _toast_queue: Array[Dictionary] = []
+var _toast_busy: bool = false
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_process(false)
+
+
+func _process(delta: float) -> void:
+	if _beam_active:
+		_beam_phase += delta * 2.4
+		queue_redraw()
+
+
+func _draw() -> void:
+	if not _beam_active:
+		return
+	var local_from: Vector2 = _beam_from - global_position
+	var local_to: Vector2 = _beam_to - global_position
+	var dir: Vector2 = (local_to - local_from)
+	var dist: float = dir.length()
+	if dist < 8.0:
+		return
+	var unit: Vector2 = dir / dist
+	var dash_len: float = 14.0
+	var gap_len: float = 10.0
+	var step: float = dash_len + gap_len
+	var offset: float = fmod(_beam_phase * 28.0, step)
+	var d: float = offset
+	while d < dist - 14.0:
+		var p0: Vector2 = local_from + unit * d
+		var p1: Vector2 = local_from + unit * minf(d + dash_len, dist - 12.0)
+		draw_line(p0, p1, Color(0.85, 0.72, 0.48, 0.92), 3.5, true)
+		d += step
+
+	var perp: Vector2 = Vector2(-unit.y, unit.x) * 8.0
+	var tip: Vector2 = local_to
+	var base: Vector2 = local_to - unit * 16.0
+	draw_colored_polygon(PackedVector2Array([tip, base + perp, base - perp]), MedievalTheme.COL_GOLD)
+
+
+func set_target_beam(from_global: Vector2, to_global: Vector2, active: bool) -> void:
+	_beam_active = active
+	_beam_from = from_global
+	_beam_to = to_global
+	set_process(active)
+	queue_redraw()
+
+
+func spawn_coin_flight(from_global: Vector2, to_global: Vector2, visual_count: int = 1) -> void:
+	var n: int = clampi(visual_count, 1, 3)
+	var tex: Texture2D = MedievalTheme.get_tex("res://assets/ui/coins/coin_1.png")
+	if tex == null:
+		return
+	for i: int in range(n):
+		var sprite: TextureRect = TextureRect.new()
+		sprite.texture = tex
+		sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		sprite.size = Vector2(28.0, 28.0)
+		sprite.pivot_offset = Vector2(14.0, 14.0)
+		sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(sprite)
+		sprite.global_position = from_global - Vector2(14.0, 14.0)
+
+		var ctrl: Vector2 = (from_global + to_global) * 0.5 + Vector2(0.0, -56.0 - float(i) * 12.0)
+		var delay: float = float(i) * 0.06
+		var tw: Tween = create_tween()
+		if delay > 0.0:
+			tw.tween_interval(delay)
+		tw.tween_method(
+			func(t_val: float) -> void:
+				var p0: Vector2 = from_global.lerp(ctrl, t_val)
+				var p1: Vector2 = ctrl.lerp(to_global, t_val)
+				sprite.global_position = p0.lerp(p1, t_val) - Vector2(14.0, 14.0)
+				sprite.rotation_degrees = t_val * 360.0,
+			0.0, 1.0, 0.42
+		).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_callback(sprite.queue_free)
+
+
+func play_challenge_clash(pos_a: Vector2, pos_b: Vector2, shake_node: Control = null) -> void:
+	var mid: Vector2 = (pos_a + pos_b) * 0.5
+	var clash_tex: Texture2D = MedievalTheme.get_vfx_tex("clash_swords")
+	if clash_tex == null:
+		clash_tex = MedievalTheme.get_ui_icon("challenge")
+	if clash_tex != null:
+		var crest: TextureRect = _make_fx_sprite(clash_tex, Vector2(96.0, 96.0), mid)
+		crest.scale = Vector2(0.28, 0.28)
+		crest.rotation_degrees = -10.0
+		var tw: Tween = create_tween()
+		tw.tween_property(crest, "scale", Vector2(1.22, 1.22), 0.17).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(crest, "rotation_degrees", 4.0, 0.17).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(0.30)
+		tw.tween_property(crest, "modulate:a", 0.0, 0.22)
+		tw.tween_callback(crest.queue_free)
+	_spawn_burst_particles(mid, MedievalTheme.COL_GOLD, 18)
+	if shake_node != null:
+		play_shake(shake_node, 7.0, 0.25)
+
+
+func play_block_shield(pos: Vector2) -> void:
+	var shield_tex: Texture2D = MedievalTheme.get_vfx_tex("shield_crest")
+	if shield_tex == null:
+		shield_tex = MedievalTheme.get_ui_icon("block")
+	if shield_tex != null:
+		var shield: TextureRect = _make_fx_sprite(shield_tex, Vector2(92.0, 92.0), pos)
+		shield.scale = Vector2(0.38, 0.38)
+		var tw: Tween = create_tween()
+		tw.tween_property(shield, "scale", Vector2(1.16, 1.16), 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(0.26)
+		tw.tween_property(shield, "modulate:a", 0.0, 0.22)
+		tw.tween_callback(shield.queue_free)
+	_spawn_burst_particles(pos, MedievalTheme.COL_GOLD, 16)
+
+
+func play_dagger_strike(from_pos: Vector2, to_pos: Vector2) -> void:
+	var blade_tex: Texture2D = MedievalTheme.get_vfx_tex("dagger_blade")
+	if blade_tex == null:
+		blade_tex = MedievalTheme.get_action_icon(CoupTypes.ActionType.ASSASSINATE)
+	if blade_tex == null:
+		return
+	var dagger: TextureRect = _make_fx_sprite(blade_tex, Vector2(64.0, 64.0), from_pos)
+	dagger.rotation = (to_pos - from_pos).angle() + PI * 0.25
+	var tw: Tween = create_tween()
+	tw.tween_property(dagger, "global_position", to_pos - Vector2(32.0, 32.0), 0.26).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		var slash_tex: Texture2D = MedievalTheme.get_vfx_tex("slash_arc")
+		if slash_tex != null:
+			var slash: TextureRect = _make_fx_sprite(slash_tex, Vector2(96.0, 96.0), to_pos)
+			slash.rotation = randf_range(-0.35, 0.35)
+			slash.scale = Vector2(0.65, 0.65)
+			var stw: Tween = create_tween().set_parallel(true)
+			stw.tween_property(slash, "scale", Vector2(1.22, 1.22), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			stw.tween_property(slash, "modulate:a", 0.0, 0.24).set_delay(0.06)
+			stw.chain().tween_callback(slash.queue_free)
+		_spawn_burst_particles(to_pos, MedievalTheme.COL_CRIMSON, 18)
+		dagger.queue_free()
+	)
+
+
+func play_coup_stamp(target_pos: Vector2, shake_node: Control = null) -> void:
+	var coup_tex: Texture2D = MedievalTheme.get_vfx_tex("coup_seal")
+	if coup_tex == null:
+		coup_tex = MedievalTheme.get_action_icon(CoupTypes.ActionType.COUP)
+	if coup_tex != null:
+		var seal: TextureRect = _make_fx_sprite(coup_tex, Vector2(104.0, 104.0), target_pos)
+		seal.scale = Vector2(2.2, 2.2)
+		var tw: Tween = create_tween()
+		tw.tween_property(seal, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(0.36)
+		tw.tween_property(seal, "modulate:a", 0.0, 0.24)
+		tw.tween_callback(seal.queue_free)
+	_spawn_burst_particles(target_pos, MedievalTheme.COL_CRIMSON, 24)
+	if shake_node != null:
+		play_shake(shake_node, 10.0, 0.30)
+
+
+func show_banner_unfurl(banner_panel: Control, label: Label, text: String) -> void:
+	label.text = text
+	banner_panel.pivot_offset = banner_panel.size * 0.5
+	banner_panel.scale = Vector2(0.45, 0.85)
+	var tw: Tween = create_tween()
+	tw.tween_property(banner_panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func push_toast(text: String, tone: String = "info") -> void:
+	if text.is_empty():
+		return
+	_toast_queue.append({"text": text, "tone": tone})
+	if not _toast_busy:
+		_drain_next_toast()
+
+
+func play_victory_confetti(origin: Vector2) -> void:
+	var colors: Array[Color] = [MedievalTheme.COL_GOLD, MedievalTheme.COL_CRIMSON, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.COL_MOSS]
+	var confetti_tex: Texture2D = MedievalTheme.get_vfx_tex("confetti_wax")
+	for col: Color in colors:
+		var p: CPUParticles2D = CPUParticles2D.new()
+		p.global_position = origin
+		p.texture = confetti_tex
+		p.emitting = true
+		p.one_shot = true
+		p.amount = 24
+		p.lifetime = 1.6
+		p.explosiveness = 0.85
+		p.direction = Vector2(0.0, -1.0)
+		p.spread = 85.0
+		p.gravity = Vector2(0.0, 260.0)
+		p.initial_velocity_min = 140.0
+		p.initial_velocity_max = 340.0
+		p.angular_velocity_min = -240.0
+		p.angular_velocity_max = 240.0
+		p.scale_amount_min = 0.20 if confetti_tex != null else 4.0
+		p.scale_amount_max = 0.42 if confetti_tex != null else 8.0
+		p.color = col
+		add_child(p)
+		get_tree().create_timer(2.2).timeout.connect(func() -> void:
+			if is_instance_valid(p):
+				p.queue_free()
+		)
+
+
+func play_shake(node: Control, intensity: float = 8.0, duration: float = 0.25) -> void:
+	var base_pos: Vector2 = node.position
+	var tw: Tween = create_tween()
+	var steps: int = 6
+	for i: int in range(steps):
+		var decay: float = 1.0 - float(i) / float(steps)
+		var off: Vector2 = Vector2(randf_range(-intensity, intensity), randf_range(-intensity, intensity)) * decay
+		tw.tween_property(node, "position", base_pos + off, duration / float(steps))
+	tw.tween_property(node, "position", base_pos, 0.04)
+
+
+func _drain_next_toast() -> void:
+	if _toast_queue.is_empty():
+		_toast_busy = false
+		return
+	_toast_busy = true
+	var item: Dictionary = _toast_queue.pop_front() as Dictionary
+	var toast_panel: PanelContainer = PanelContainer.new()
+	toast_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("parchment", 20.0, 10.0))
+	toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lbl: Label = Label.new()
+	lbl.text = str(item.get("text", ""))
+	var tone: String = str(item.get("tone", "info"))
+	var col: Color = MedievalTheme.COL_CRIMSON if tone == "warn" else MedievalTheme.COL_INK
+	MedievalTheme.style_label(lbl, 15, col, MedievalTheme.FONT_UI_BOLD_PATH)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_panel.add_child(lbl)
+	add_child(toast_panel)
+
+	toast_panel.reset_size()
+	var w: float = maxf(260.0, toast_panel.size.x)
+	toast_panel.position = Vector2((size.x - w) * 0.5, 142.0)
+	toast_panel.modulate.a = 0.0
+	var tw: Tween = create_tween()
+	tw.tween_property(toast_panel, "modulate:a", 1.0, 0.16)
+	tw.parallel().tween_property(toast_panel, "position:y", 128.0, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(1.45)
+	tw.tween_property(toast_panel, "modulate:a", 0.0, 0.25)
+	tw.tween_callback(func() -> void:
+		toast_panel.queue_free()
+		_drain_next_toast()
+	)
+
+
+func _make_fx_sprite(tex: Texture2D, sz: Vector2, center_global: Vector2) -> TextureRect:
+	var tr: TextureRect = TextureRect.new()
+	tr.texture = tex
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.size = sz
+	tr.pivot_offset = sz * 0.5
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(tr)
+	tr.global_position = center_global - sz * 0.5
+	return tr
+
+
+func play_action_declaration(from_pos: Vector2, to_pos: Vector2, action: int, role: int, actor_name: String = "", target_name: String = "") -> void:
+	var icon_tex: Texture2D = MedievalTheme.get_medal_texture(role) if role >= 0 else MedievalTheme.get_action_icon(action)
+	var action_title: String = CoupTypes.get_action_name(action)
+	var callout_line: String = action_title
+	match action:
+		CoupTypes.ActionType.INCOME:
+			callout_line = "Income (+1)"
+		CoupTypes.ActionType.FOREIGN_AID:
+			callout_line = "Foreign Aid (+2)"
+		CoupTypes.ActionType.TAX:
+			callout_line = "Tax (+3)  •  Duke"
+		CoupTypes.ActionType.STEAL:
+			callout_line = "Steal (+2) -> %s" % target_name if not target_name.is_empty() else "Steal (+2)"
+		CoupTypes.ActionType.ASSASSINATE:
+			callout_line = "Assassinate -> %s" % target_name if not target_name.is_empty() else "Assassinate"
+		CoupTypes.ActionType.EXCHANGE:
+			callout_line = "Exchange  •  Ambassador"
+		CoupTypes.ActionType.COUP:
+			callout_line = "Coup! -> %s" % target_name if not target_name.is_empty() else "Coup!"
+
+	var pill: PanelContainer = PanelContainer.new()
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pstyle: StyleBoxFlat = MedievalTheme.make_panel_box("parchment" if action != CoupTypes.ActionType.ASSASSINATE and action != CoupTypes.ActionType.COUP else "seat", 14.0, 8.0) as StyleBoxFlat
+	pstyle.border_color = MedievalTheme.COL_CRIMSON if (action == CoupTypes.ActionType.ASSASSINATE or action == CoupTypes.ActionType.COUP) else MedievalTheme.COL_GOLD
+	pstyle.set_border_width_all(2)
+	pill.add_theme_stylebox_override("panel", pstyle)
+
+	var hbox: HBoxContainer = HBoxContainer.new()
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_theme_constant_override("separation", 8)
+	pill.add_child(hbox)
+
+	if icon_tex != null:
+		var ic: TextureRect = TextureRect.new()
+		ic.texture = icon_tex
+		ic.custom_minimum_size = Vector2(28.0, 28.0)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if role < 0:
+			ic.modulate = MedievalTheme.COL_INK if action != CoupTypes.ActionType.COUP else MedievalTheme.COL_CRIMSON
+		hbox.add_child(ic)
+
+	var txt_col: VBoxContainer = VBoxContainer.new()
+	txt_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	txt_col.add_theme_constant_override("separation", 1)
+	hbox.add_child(txt_col)
+
+	if not actor_name.is_empty():
+		var who: Label = Label.new()
+		who.text = actor_name
+		var who_col: Color = MedievalTheme.COL_INK_SOFT if (action != CoupTypes.ActionType.ASSASSINATE and action != CoupTypes.ActionType.COUP) else MedievalTheme.COL_GOLD
+		MedievalTheme.style_label(who, 11, who_col, MedievalTheme.FONT_UI_MED_PATH)
+		txt_col.add_child(who)
+
+	var act_lbl: Label = Label.new()
+	act_lbl.text = callout_line
+	var lbl_col: Color = MedievalTheme.COL_INK if (action != CoupTypes.ActionType.ASSASSINATE and action != CoupTypes.ActionType.COUP) else MedievalTheme.COL_PARCHMENT_LIGHT
+	MedievalTheme.style_label(act_lbl, 14, lbl_col, MedievalTheme.FONT_UI_BOLD_PATH)
+	txt_col.add_child(act_lbl)
+
+	add_child(pill)
+	pill.reset_size()
+	var table_mid: Vector2 = Vector2(size.x * 0.5, 290.0)
+	var start_center: Vector2 = from_pos.lerp(table_mid, 0.25)
+	var drift_center: Vector2 = from_pos.lerp(table_mid, 0.48) + Vector2(0.0, -14.0)
+	pill.pivot_offset = pill.size * 0.5
+	pill.global_position = _clamp_overlay_pos(start_center - pill.size * 0.5, pill.size)
+	pill.scale = Vector2(0.55, 0.55)
+	pill.modulate.a = 0.0
+
+	var tw: Tween = create_tween()
+	tw.tween_property(pill, "modulate:a", 1.0, 0.14)
+	tw.parallel().tween_property(pill, "scale", Vector2.ONE, 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(pill, "global_position", _clamp_overlay_pos(drift_center - pill.size * 0.5, pill.size), 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.75)
+	tw.tween_property(pill, "modulate:a", 0.0, 0.24)
+	tw.tween_callback(pill.queue_free)
+
+	if to_pos != Vector2.ZERO and from_pos.distance_to(to_pos) > 20.0:
+		set_target_beam(from_pos, to_pos, true)
+		get_tree().create_timer(0.85).timeout.connect(func() -> void:
+			set_target_beam(Vector2.ZERO, Vector2.ZERO, false)
+		)
+
+
+func play_seat_badge(anchor_global: Vector2, text: String, tone: String = "slate") -> void:
+	var pill: PanelContainer = PanelContainer.new()
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pstyle: StyleBoxFlat = MedievalTheme.make_panel_box("seat", 10.0, 4.0) as StyleBoxFlat
+	pstyle.set_corner_radius_all(12)
+	pstyle.border_color = MedievalTheme.COL_CRIMSON if tone == "crimson" else Color("#4C5A6D")
+	pill.add_theme_stylebox_override("panel", pstyle)
+	var lbl: Label = Label.new()
+	lbl.text = text
+	MedievalTheme.style_label(lbl, 12, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
+	pill.add_child(lbl)
+	add_child(pill)
+	pill.reset_size()
+	var y_off: float = 54.0 if anchor_global.y < 175.0 else -58.0
+	var pos: Vector2 = _clamp_overlay_pos(anchor_global + Vector2(-pill.size.x * 0.5, y_off), pill.size)
+	pill.global_position = pos
+	pill.pivot_offset = pill.size * 0.5
+	pill.scale = Vector2(0.75, 0.75)
+	pill.modulate.a = 0.0
+	var tw: Tween = create_tween()
+	tw.tween_property(pill, "modulate:a", 1.0, 0.12)
+	tw.parallel().tween_property(pill, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(pill, "global_position:y", pos.y + (8.0 if anchor_global.y < 175.0 else -10.0), 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.55)
+	tw.tween_property(pill, "modulate:a", 0.0, 0.22)
+	tw.tween_callback(pill.queue_free)
+
+
+func play_speech_bubble(anchor_global: Vector2, sender_name: String, text: String, is_emote: bool = false, is_local: bool = false) -> void:
+	var bubble: PanelContainer = PanelContainer.new()
+	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bstyle: StyleBoxFlat = MedievalTheme.make_panel_box("parchment" if is_emote else "seat", 12.0, 7.0) as StyleBoxFlat
+	bstyle.set_corner_radius_all(12)
+	bstyle.border_color = MedievalTheme.COL_GOLD if is_emote else Color("#5A687D")
+	bstyle.set_border_width_all(2 if is_emote else 1)
+	bubble.add_theme_stylebox_override("panel", bstyle)
+
+	var v: VBoxContainer = VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 1)
+	bubble.add_child(v)
+
+	if not is_emote and not sender_name.is_empty():
+		var slbl: Label = Label.new()
+		slbl.text = sender_name
+		MedievalTheme.style_label(slbl, 11, MedievalTheme.COL_GOLD, MedievalTheme.FONT_UI_BOLD_PATH)
+		v.add_child(slbl)
+
+	var mlbl: Label = Label.new()
+	mlbl.text = text
+	mlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if text.length() > 26 else TextServer.AUTOWRAP_OFF
+	if text.length() > 26:
+		mlbl.custom_minimum_size = Vector2(180.0, 0.0)
+	var mcol: Color = MedievalTheme.COL_INK if is_emote else MedievalTheme.COL_PARCHMENT_LIGHT
+	MedievalTheme.style_label(mlbl, 14 if is_emote else 13, mcol, MedievalTheme.FONT_UI_BOLD_PATH if is_emote else MedievalTheme.FONT_UI_MED_PATH)
+	v.add_child(mlbl)
+
+	add_child(bubble)
+	bubble.reset_size()
+	var y_off: float = 58.0 if (not is_local and anchor_global.y < 175.0) else (-84.0 if is_local else -78.0)
+	var target_pos: Vector2 = _clamp_overlay_pos(anchor_global + Vector2(-bubble.size.x * 0.5, y_off), bubble.size)
+	bubble.global_position = target_pos + Vector2(0.0, 10.0)
+	bubble.pivot_offset = bubble.size * 0.5
+	bubble.scale = Vector2(0.65, 0.65)
+	bubble.modulate.a = 0.0
+
+	var tw: Tween = create_tween()
+	tw.tween_property(bubble, "modulate:a", 1.0, 0.14)
+	tw.parallel().tween_property(bubble, "scale", Vector2.ONE, 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(bubble, "global_position:y", target_pos.y, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(2.35 if is_emote else 2.9)
+	tw.tween_property(bubble, "modulate:a", 0.0, 0.28)
+	tw.tween_callback(bubble.queue_free)
+
+
+func _clamp_overlay_pos(pos: Vector2, sz: Vector2) -> Vector2:
+	var max_x: float = maxf(16.0, size.x - sz.x - 16.0)
+	var max_y: float = maxf(50.0, size.y - sz.y - 16.0)
+	return Vector2(clampf(pos.x, 16.0, max_x), clampf(pos.y, 50.0, max_y))
+
+
+func play_card_flight(from_global: Vector2, to_global: Vector2, card_count: int = 1, duration: float = 0.36) -> void:
+	var tex: Texture2D = MedievalTheme.get_tex("res://assets/cards/png/card_back.png")
+	if tex == null:
+		return
+	var n: int = clampi(card_count, 1, 3)
+	for i: int in range(n):
+		var tr: TextureRect = _make_fx_sprite(tex, Vector2(44.0, 62.0), from_global)
+		tr.rotation_degrees = randf_range(-10.0, 10.0)
+		var ctrl: Vector2 = (from_global + to_global) * 0.5 + Vector2(0.0, -48.0 - float(i) * 14.0)
+		var tw: Tween = create_tween()
+		if i > 0:
+			tw.tween_interval(float(i) * 0.08)
+		tw.tween_method(
+			func(t_val: float) -> void:
+				var p0: Vector2 = from_global.lerp(ctrl, t_val)
+				var p1: Vector2 = ctrl.lerp(to_global, t_val)
+				tr.global_position = p0.lerp(p1, t_val) - Vector2(22.0, 31.0)
+				tr.rotation_degrees = lerpf(-12.0, 6.0, t_val),
+			0.0, 1.0, duration
+		).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(tr, "modulate:a", 0.0, 0.12)
+		tw.tween_callback(tr.queue_free)
+
+
+func play_coin_delta_popup(anchor_global: Vector2, delta: int) -> void:
+	if delta == 0:
+		return
+	var lbl: Label = Label.new()
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.text = "+%d" % delta if delta > 0 else str(delta)
+	var col: Color = MedievalTheme.COL_GOLD if delta > 0 else MedievalTheme.COL_CRIMSON
+	MedievalTheme.style_label(lbl, 22, col, MedievalTheme.FONT_DISPLAY_PATH, 3)
+	add_child(lbl)
+	lbl.global_position = anchor_global - Vector2(18.0, 22.0)
+	lbl.scale = Vector2(0.6, 0.6)
+	var tw: Tween = create_tween()
+	tw.tween_property(lbl, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(lbl, "global_position:y", anchor_global.y - 54.0, 0.72).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.22)
+	tw.tween_callback(lbl.queue_free)
+
+
+func play_challenge_spotlight(challenger_name: String, accused_name: String, role: int, bluff_caught: bool, is_block_challenge: bool) -> void:
+	var box: PanelContainer = PanelContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("parchment", 20.0, 14.0))
+
+	var hbox: HBoxContainer = HBoxContainer.new()
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_theme_constant_override("separation", 16)
+	box.add_child(hbox)
+
+	var card_tex: TextureRect = TextureRect.new()
+	card_tex.custom_minimum_size = Vector2(68.0, 96.0)
+	card_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	card_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	card_tex.pivot_offset = Vector2(34.0, 48.0)
+	card_tex.texture = MedievalTheme.get_tex("res://assets/cards/png/card_back.png")
+	card_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(card_tex)
+
+	var txt_col: VBoxContainer = VBoxContainer.new()
+	txt_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	txt_col.add_theme_constant_override("separation", 4)
+	txt_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(txt_col)
+
+	var role_name: String = CoupTypes.get_role_name(role)
+	var head: Label = Label.new()
+	head.text = "BLUFF CAUGHT!" if bluff_caught else "CLAIM PROVEN!"
+	MedievalTheme.style_label(head, 20, MedievalTheme.COL_CRIMSON if bluff_caught else MedievalTheme.COL_GOLD, MedievalTheme.FONT_UI_BOLD_PATH)
+	txt_col.add_child(head)
+
+	var body: Label = Label.new()
+	if bluff_caught:
+		body.text = "%s caught %s bluffing %s" % [challenger_name, accused_name, role_name]
+	else:
+		body.text = "%s reveals %s — challenge failed" % [accused_name, role_name]
+	MedievalTheme.style_label(body, 15, MedievalTheme.COL_INK, MedievalTheme.FONT_UI_BOLD_PATH)
+	txt_col.add_child(body)
+
+	var sub: Label = Label.new()
+	if bluff_caught:
+		sub.text = "%s loses 1 influence" % accused_name
+	elif is_block_challenge:
+		sub.text = "%s loses 1 influence • Block holds" % challenger_name
+	else:
+		sub.text = "%s loses 1 influence • %s reshuffles a new card" % [challenger_name, accused_name]
+	MedievalTheme.style_label(sub, 14, MedievalTheme.COL_INK_SOFT, MedievalTheme.FONT_UI_MED_PATH)
+	txt_col.add_child(sub)
+
+	add_child(box)
+	box.reset_size()
+	var w: float = maxf(380.0, box.size.x)
+	box.pivot_offset = Vector2(w * 0.5, box.size.y * 0.5)
+	box.position = Vector2((size.x - w) * 0.5, 210.0)
+	box.scale = Vector2(0.84, 0.84)
+	box.modulate.a = 0.0
+
+	var target_tex: Texture2D = MedievalTheme.get_card_texture(role, true)
+	var tw: Tween = create_tween()
+	tw.tween_property(box, "modulate:a", 1.0, 0.14)
+	tw.parallel().tween_property(box, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card_tex, "scale:x", 0.05, 0.12)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(card_tex) and target_tex != null:
+			card_tex.texture = target_tex
+			if bluff_caught:
+				card_tex.modulate = Color(0.70, 0.48, 0.48, 0.86)
+	)
+	tw.tween_property(card_tex, "scale:x", 1.0, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(1.25)
+	tw.tween_property(box, "modulate:a", 0.0, 0.24)
+	tw.tween_callback(box.queue_free)
+
+
+func _spawn_burst_particles(center_global: Vector2, color: Color, amount: int) -> void:
+	var spark_tex: Texture2D = MedievalTheme.get_vfx_tex("spark_grain")
+	var p: CPUParticles2D = CPUParticles2D.new()
+	p.global_position = center_global
+	p.texture = spark_tex
+	p.emitting = true
+	p.one_shot = true
+	p.amount = amount
+	p.lifetime = 0.55
+	p.explosiveness = 0.95
+	p.spread = 180.0
+	p.initial_velocity_min = 70.0
+	p.initial_velocity_max = 180.0
+	p.angular_velocity_min = -180.0
+	p.angular_velocity_max = 180.0
+	p.scale_amount_min = 0.16 if spark_tex != null else 3.0
+	p.scale_amount_max = 0.36 if spark_tex != null else 6.0
+	p.color = color
+	add_child(p)
+	get_tree().create_timer(0.8).timeout.connect(func() -> void:
+		if is_instance_valid(p):
+			p.queue_free()
+	)

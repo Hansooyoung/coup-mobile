@@ -1,0 +1,164 @@
+class_name AudioController
+extends Node
+
+## Manages Medieval BGM crossfades, Challenge/Coup bus ducking (-6 dB), and SFX playback.
+
+const BUS_BGM: StringName = &"BGM"
+const BUS_SFX: StringName = &"SFX"
+
+const BGM_TRACKS: Dictionary = {
+	"menu": "res://assets/audio/bgm/bgm_menu_lute.wav",
+	"calm": "res://assets/audio/bgm/bgm_arena_calm.wav",
+	"tense": "res://assets/audio/bgm/bgm_arena_tense.wav",
+	"win": "res://assets/audio/bgm/stinger_win.wav",
+	"lose": "res://assets/audio/bgm/stinger_lose.wav",
+}
+
+const SFX_PATHS: Dictionary = {
+	"click": "res://assets/audio/sfx/sfx_wood_click.wav",
+	"ui_hover": "res://assets/audio/sfx/rollover1.wav",
+	"card_deal": "res://assets/audio/sfx/cardSlide1.wav",
+	"card_place": "res://assets/audio/sfx/cardPlace1.wav",
+	"card_slain": "res://assets/audio/sfx/cardSlide4.wav",
+	"card_shove": "res://assets/audio/sfx/cardShove1.wav",
+	"card_shuffle": "res://assets/audio/sfx/cardShuffle.wav",
+	"card_fan": "res://assets/audio/sfx/cardFan1.wav",
+	"coin": "res://assets/audio/sfx/chipLay1.wav",
+	"coin_refund": "res://assets/audio/sfx/chipLay2.wav",
+	"chip_handle": "res://assets/audio/sfx/chipsHandle1.wav",
+	"coins_stack": "res://assets/audio/sfx/chipsStack1.wav",
+	"sword_clash": "res://assets/audio/sfx/sfx_sword_clash.wav",
+	"shield_block": "res://assets/audio/sfx/sfx_shield_block.wav",
+	"dagger_strike": "res://assets/audio/sfx/sfx_dagger_strike.wav",
+	"scroll_open": "res://assets/audio/sfx/sfx_scroll_open.wav",
+	"coup_stamp": "res://assets/audio/sfx/sfx_coup_stamp.wav",
+	"eliminated": "res://assets/audio/sfx/bong_001.wav",
+	"modal_open": "res://assets/audio/sfx/maximize_001.wav",
+	"modal_close": "res://assets/audio/sfx/minimize_001.wav",
+	"turn_chime": "res://assets/audio/sfx/sfx_turn_chime.wav",
+	"timer_tick": "res://assets/audio/sfx/sfx_timer_tick.wav",
+	"confirm": "res://assets/audio/sfx/confirmation_001.wav",
+	"error": "res://assets/audio/sfx/error_001.wav",
+}
+
+var _bgm_player: AudioStreamPlayer
+var _sfx_pool: Array[AudioStreamPlayer] = []
+var _bgm_cache: Dictionary = {}
+var _sfx_cache: Dictionary = {}
+var _sfx_idx: int = 0
+var _current_track: String = ""
+var _duck_tween: Tween
+var _muted_bgm: bool = false
+var _muted_sfx: bool = false
+
+
+func _ready() -> void:
+	for k: Variant in BGM_TRACKS.keys():
+		var p: String = str(BGM_TRACKS[k])
+		if ResourceLoader.exists(p):
+			_bgm_cache[str(k)] = load(p)
+	for k: Variant in SFX_PATHS.keys():
+		var p: String = str(SFX_PATHS[k])
+		if ResourceLoader.exists(p):
+			_sfx_cache[str(k)] = load(p)
+	_bgm_player = AudioStreamPlayer.new()
+	_bgm_player.bus = BUS_BGM
+	add_child(_bgm_player)
+	for i: int in range(6):
+		var p: AudioStreamPlayer = AudioStreamPlayer.new()
+		p.bus = BUS_SFX
+		add_child(p)
+		_sfx_pool.append(p)
+
+
+func stop_all() -> void:
+	if _duck_tween != null and _duck_tween.is_valid():
+		_duck_tween.kill()
+		_duck_tween = null
+	if _bgm_player != null:
+		_bgm_player.stop()
+		_bgm_player.stream = null
+	for p: AudioStreamPlayer in _sfx_pool:
+		if p != null:
+			p.stop()
+			p.stream = null
+	_current_track = ""
+
+
+func _exit_tree() -> void:
+	stop_all()
+	_bgm_cache.clear()
+	_sfx_cache.clear()
+
+
+func play_bgm(track_key: String, loop_track: bool = true) -> void:
+	if track_key == _current_track and _bgm_player.playing:
+		return
+	if _duck_tween != null and _duck_tween.is_valid():
+		_duck_tween.kill()
+		_duck_tween = null
+	var stream: AudioStream = _bgm_cache.get(track_key, null) as AudioStream
+	if stream == null:
+		var path: String = str(BGM_TRACKS.get(track_key, ""))
+		if path.is_empty() or not ResourceLoader.exists(path):
+			return
+		stream = load(path) as AudioStream
+		if stream != null:
+			_bgm_cache[track_key] = stream
+	if stream is AudioStreamWAV:
+		var wav: AudioStreamWAV = stream as AudioStreamWAV
+		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD if loop_track else AudioStreamWAV.LOOP_DISABLED
+		wav.loop_begin = 0
+		if loop_track:
+			var sample_frames: int = maxi(1, roundi(wav.get_length() * float(wav.mix_rate)))
+			wav.loop_end = sample_frames
+		else:
+			wav.loop_end = 0
+	_bgm_player.stream = stream
+	_bgm_player.volume_db = 0.0
+	_bgm_player.play()
+	_current_track = track_key
+
+
+func play_sfx(sfx_key: String, duck_bgm: bool = false) -> void:
+	var stream: AudioStream = _sfx_cache.get(sfx_key, null) as AudioStream
+	if stream == null:
+		var path: String = str(SFX_PATHS.get(sfx_key, ""))
+		if path.is_empty() or not ResourceLoader.exists(path):
+			return
+		stream = load(path) as AudioStream
+		if stream != null:
+			_sfx_cache[sfx_key] = stream
+	var player: AudioStreamPlayer = _sfx_pool[_sfx_idx]
+	_sfx_idx = (_sfx_idx + 1) % _sfx_pool.size()
+	player.stream = stream
+	player.play()
+	if duck_bgm:
+		duck_bgm_momentarily()
+
+
+func duck_bgm_momentarily() -> void:
+	if _current_track == "win" or _current_track == "lose":
+		return
+	if _duck_tween and _duck_tween.is_valid():
+		_duck_tween.kill()
+	_duck_tween = create_tween()
+	_duck_tween.tween_property(_bgm_player, "volume_db", -6.0, 0.08)
+	_duck_tween.tween_interval(0.7)
+	_duck_tween.tween_property(_bgm_player, "volume_db", 0.0, 0.35)
+
+
+func toggle_bgm_mute() -> bool:
+	_muted_bgm = not _muted_bgm
+	var idx: int = AudioServer.get_bus_index(BUS_BGM)
+	if idx >= 0:
+		AudioServer.set_bus_mute(idx, _muted_bgm)
+	return _muted_bgm
+
+
+func toggle_sfx_mute() -> bool:
+	_muted_sfx = not _muted_sfx
+	var idx: int = AudioServer.get_bus_index(BUS_SFX)
+	if idx >= 0:
+		AudioServer.set_bus_mute(idx, _muted_sfx)
+	return _muted_sfx

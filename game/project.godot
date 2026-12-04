@@ -1,0 +1,38 @@
+; Engine configuration file.
+; Best edited using the editor UI and not directly,
+; unless you know what you are doing.
+
+config_version=5
+
+[application]
+
+config/name="Coup: Court of Intrigue"
+config/version="0.1.0-dev"
+config/description="Editorial gouache mobile bluffing card game Coup (2-6 players, AI Bots & 1-Network LAN Multiplayer)"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+boot_splash/bg_color=Color(0.082, 0.114, 0.149, 1)
+boot_splash/image="res://assets/branding/wordmark.png"
+config/icon="res://assets/branding/app_icon.png"
+
+[audio]
+
+buses/default_bus_layout="res://audio/default_bus_layout.tres"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[dotnet]
+
+project/assembly_name="CoupMobile"
+
+[rendering]
+
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.082, 0.114, 0.149, 1)

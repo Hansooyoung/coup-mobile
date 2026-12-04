@@ -1,0 +1,191 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/seat_plate.gd" id="1_seat"]
+
+[node name="SeatPlate" type="Control"]
+custom_minimum_size = Vector2(238, 104)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 238.0
+offset_bottom = 104.0
+script = ExtResource("1_seat")
+
+[node name="PlatePanel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="VBox" type="VBoxContainer" parent="PlatePanel"]
+layout_mode = 2
+theme_override_constants/separation = 5
+mouse_filter = 2
+
+[node name="HeaderRow" type="HBoxContainer" parent="PlatePanel/VBox"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_constants/separation = 6
+mouse_filter = 2
+
+[node name="HostCrown" type="TextureRect" parent="PlatePanel/VBox/HeaderRow"]
+visible = false
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NameLabel" type="Label" parent="PlatePanel/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Lord"
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="ThinkingDots" type="Label" parent="PlatePanel/VBox/HeaderRow"]
+visible = false
+custom_minimum_size = Vector2(22, 0)
+layout_mode = 2
+horizontal_alignment = 2
+
+[node name="BodyRow" type="HBoxContainer" parent="PlatePanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+mouse_filter = 2
+
+[node name="AvatarBox" type="Control" parent="PlatePanel/VBox/BodyRow"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="AvatarIcon" type="TextureRect" parent="PlatePanel/VBox/BodyRow/AvatarBox"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="AvatarFrame" type="TextureRect" parent="PlatePanel/VBox/BodyRow/AvatarBox"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StatsCol" type="VBoxContainer" parent="PlatePanel/VBox/BodyRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 3
+mouse_filter = 2
+
+[node name="CoinRow" type="HBoxContainer" parent="PlatePanel/VBox/BodyRow/StatsCol"]
+layout_mode = 2
+theme_override_constants/separation = 4
+mouse_filter = 2
+
+[node name="CoinIcon" type="TextureRect" parent="PlatePanel/VBox/BodyRow/StatsCol/CoinRow"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CoinLabel" type="Label" parent="PlatePanel/VBox/BodyRow/StatsCol/CoinRow"]
+layout_mode = 2
+text = "2"
+
+[node name="RoleTag" type="Label" parent="PlatePanel/VBox/BodyRow/StatsCol"]
+layout_mode = 2
+text = "AI"
+
+[node name="MiniCards" type="HBoxContainer" parent="PlatePanel/VBox/BodyRow"]
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 4
+mouse_filter = 2
+
+[node name="EliminatedOverlay" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.07, 0.09, 0.12, 0.0)
+
+[node name="ElimScrawl" type="TextureRect" parent="EliminatedOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+
+[node name="ElimIcon" type="TextureRect" parent="EliminatedOverlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -22.0
+offset_top = -22.0
+offset_right = 22.0
+offset_bottom = 22.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(22, 22)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TargetReticle" type="TextureRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -24.0
+offset_top = -24.0
+offset_right = 24.0
+offset_bottom = 24.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(24, 24)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TargetButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+disabled = true
+flat = true
