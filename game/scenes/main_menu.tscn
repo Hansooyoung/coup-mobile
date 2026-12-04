@@ -79,12 +79,12 @@ alignment = 1
 [node name="LeftCol" type="VBoxContainer" parent="SafeMargin/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_stretch_ratio = 0.95
+size_flags_stretch_ratio = 0.92
 alignment = 1
-theme_override_constants/separation = 10
+theme_override_constants/separation = 14
 
 [node name="Wordmark" type="TextureRect" parent="SafeMargin/Columns/LeftCol"]
-custom_minimum_size = Vector2(440, 148)
+custom_minimum_size = Vector2(440, 154)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
@@ -100,42 +100,44 @@ layout_mode = 2
 text = "Bluff  •  Deduce  •  Last Player Wins"
 horizontal_alignment = 1
 
-[node name="IdentityPanel" type="PanelContainer" parent="SafeMargin/Columns/LeftCol"]
+[node name="ProfileCard" type="PanelContainer" parent="SafeMargin/Columns/LeftCol"]
 layout_mode = 2
 
-[node name="VBox" type="VBoxContainer" parent="SafeMargin/Columns/LeftCol/IdentityPanel"]
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="NameRow" type="HBoxContainer" parent="SafeMargin/Columns/LeftCol/IdentityPanel/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="HeaderName" type="Label" parent="SafeMargin/Columns/LeftCol/IdentityPanel/VBox/NameRow"]
-layout_mode = 2
-text = "Player Name"
-
-[node name="NameInput" type="LineEdit" parent="SafeMargin/Columns/LeftCol/IdentityPanel/VBox/NameRow"]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-max_length = 16
-placeholder_text = "Player"
-text = "Player"
-
-[node name="HeaderAvatar" type="Label" parent="SafeMargin/Columns/LeftCol/IdentityPanel/VBox"]
-layout_mode = 2
-text = "Avatar"
-
-[node name="AvatarRow" type="HBoxContainer" parent="SafeMargin/Columns/LeftCol/IdentityPanel/VBox"]
+[node name="HBox" type="HBoxContainer" parent="SafeMargin/Columns/LeftCol/ProfileCard"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 18
+theme_override_constants/separation = 14
+
+[node name="AvatarPreview" type="TextureRect" parent="SafeMargin/Columns/LeftCol/ProfileCard/HBox"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="InfoCol" type="VBoxContainer" parent="SafeMargin/Columns/LeftCol/ProfileCard/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 4
+
+[node name="ProfileNameLabel" type="Label" parent="SafeMargin/Columns/LeftCol/ProfileCard/HBox/InfoCol"]
+layout_mode = 2
+text = "Player"
+
+[node name="ProfileMetaLabel" type="Label" parent="SafeMargin/Columns/LeftCol/ProfileCard/HBox/InfoCol"]
+layout_mode = 2
+text = "Bard  •  English"
+
+[node name="ProfileSettingsButton" type="Button" parent="SafeMargin/Columns/LeftCol/ProfileCard/HBox"]
+custom_minimum_size = Vector2(124, 48)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Settings"
 
 [node name="RightCol" type="VBoxContainer" parent="SafeMargin/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_stretch_ratio = 1.05
+size_flags_stretch_ratio = 1.08
 alignment = 1
 
 [node name="PlayPanel" type="PanelContainer" parent="SafeMargin/Columns/RightCol"]
@@ -179,15 +181,10 @@ theme_override_constants/separation = 10
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_stretch_ratio = 1.1
 text = "Rules"
 
-[node name="BgmButton" type="Button" parent="SafeMargin/Columns/RightCol/PlayPanel/VBox/UtilRow"]
-custom_minimum_size = Vector2(120, 48)
+[node name="SettingsButton" type="Button" parent="SafeMargin/Columns/RightCol/PlayPanel/VBox/UtilRow"]
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-text = "Music On"
-
-[node name="SfxButton" type="Button" parent="SafeMargin/Columns/RightCol/PlayPanel/VBox/UtilRow"]
-custom_minimum_size = Vector2(120, 48)
-layout_mode = 2
-text = "Sound On"
+size_flags_horizontal = 3
+text = "Settings"

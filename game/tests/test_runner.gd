@@ -226,6 +226,7 @@ func test_ui_scripts_and_scenes_instantiate() -> bool:
 	var scripts: Array[String] = [
 		"res://scripts/audio/audio_controller.gd",
 		"res://scripts/ui/medieval_theme.gd",
+		"res://scripts/core/coup_locale.gd",
 		"res://scripts/ui/ui_layout_helper.gd",
 		"res://scripts/ui/card_view.gd",
 		"res://scripts/ui/seat_plate.gd",

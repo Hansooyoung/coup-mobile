@@ -23,7 +23,13 @@ var _in_solo_mode: bool = true
 
 
 func _ready() -> void:
+	CoupLocale.ensure_loaded()
 	theme = MedievalTheme.build_global_theme()
+	_cached_name = CoupLocale.get_player_name()
+	_cached_avatar = CoupLocale.get_avatar_key()
+	if _audio != null:
+		_audio.set_bgm_muted(CoupLocale.is_bgm_muted())
+		_audio.set_sfx_muted(CoupLocale.is_sfx_muted())
 	_curtain.color = Color(0.082, 0.114, 0.149, 0.0)
 	_curtain.visible = false
 
@@ -45,6 +51,7 @@ func _show_main_menu(animate: bool = true) -> void:
 	menu.solo_start_requested.connect(_on_solo_start)
 	menu.lan_lobby_requested.connect(_on_open_lan_lobby)
 	menu.rules_requested.connect(func() -> void: _modals.show_rules_cheat_sheet())
+	menu.settings_requested.connect(func() -> void: _modals.show_settings_modal(true))
 	_swap_screen(menu, animate, func() -> void: _audio.play_bgm("menu", true))
 
 
@@ -90,10 +97,11 @@ func _open_game_table(animate: bool) -> void:
 	var table: GameTableScreen = _table_scene.instantiate() as GameTableScreen
 	table.exit_match_requested.connect(_on_quit_to_menu)
 	table.rules_requested.connect(func() -> void: _modals.show_rules_cheat_sheet())
+	table.settings_requested.connect(func() -> void: _modals.show_settings_modal(false))
 	if animate and _loading != null:
 		_loading.start_match_transition(
-			"Loading Match",
-			"Shuffling deck and seating players...",
+			CoupLocale.t("loading_match"),
+			CoupLocale.t("loading_shuffle"),
 			func() -> void:
 				_swap_screen(table, false, func() -> void:
 					table.bind_services(_network, _audio, _modals, _cached_avatar)
@@ -120,6 +128,8 @@ func _on_quit_to_menu() -> void:
 
 
 func _on_play_again() -> void:
+	_cached_name = CoupLocale.get_player_name()
+	_cached_avatar = CoupLocale.get_avatar_key()
 	if _in_solo_mode:
 		_launch_solo_match()
 	elif _network.is_host_node():

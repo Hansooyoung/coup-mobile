@@ -148,17 +148,33 @@ func duck_bgm_momentarily() -> void:
 	_duck_tween.tween_property(_bgm_player, "volume_db", 0.0, 0.35)
 
 
-func toggle_bgm_mute() -> bool:
-	_muted_bgm = not _muted_bgm
+func set_bgm_muted(muted: bool) -> void:
+	_muted_bgm = muted
 	var idx: int = AudioServer.get_bus_index(BUS_BGM)
 	if idx >= 0:
 		AudioServer.set_bus_mute(idx, _muted_bgm)
+
+
+func set_sfx_muted(muted: bool) -> void:
+	_muted_sfx = muted
+	var idx: int = AudioServer.get_bus_index(BUS_SFX)
+	if idx >= 0:
+		AudioServer.set_bus_mute(idx, _muted_sfx)
+
+
+func is_bgm_muted() -> bool:
+	return _muted_bgm
+
+
+func is_sfx_muted() -> bool:
+	return _muted_sfx
+
+
+func toggle_bgm_mute() -> bool:
+	set_bgm_muted(not _muted_bgm)
 	return _muted_bgm
 
 
 func toggle_sfx_mute() -> bool:
-	_muted_sfx = not _muted_sfx
-	var idx: int = AudioServer.get_bus_index(BUS_SFX)
-	if idx >= 0:
-		AudioServer.set_bus_mute(idx, _muted_sfx)
+	set_sfx_muted(not _muted_sfx)
 	return _muted_sfx

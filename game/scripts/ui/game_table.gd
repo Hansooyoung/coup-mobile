@@ -5,6 +5,7 @@ extends Control
 
 signal exit_match_requested()
 signal rules_requested()
+signal settings_requested()
 
 const BANNER_SHADER_PATH: String = "res://shaders/banner_sway.gdshader"
 const INTERRUPT_TIMEOUT_SEC: float = 12.0
@@ -27,9 +28,8 @@ const ACTION_TIMEOUT_SEC: float = 23.0
 @onready var _hand_title_lbl: Label = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/HandTitleLabel
 
 @onready var _exit_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/ExitButton
-@onready var _bgm_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/BgmButton
-@onready var _sfx_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/SfxButton
 @onready var _rules_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/RulesButton
+@onready var _settings_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/SettingsButton
 @onready var _speed_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/SpeedButton
 @onready var _ledger_toggle_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/LedgerButton
 @onready var _emote_toggle_btn: Button = $TableShakeRoot/SafeMargin/HudRoot/TopUtilBar/EmoteButton
@@ -159,7 +159,61 @@ func _ready() -> void:
 	_bot_chat_timer = Timer.new()
 	_bot_chat_timer.one_shot = true
 	add_child(_bot_chat_timer)
+	CoupLocale.register_listener(_apply_locale_texts)
+	_apply_locale_texts()
 	_rules_btn.grab_focus()
+
+
+func _exit_tree() -> void:
+	CoupLocale.unregister_listener(_apply_locale_texts)
+
+
+func _apply_locale_texts() -> void:
+	if not is_inside_tree():
+		return
+	_exit_btn.text = CoupLocale.t("exit")
+	_rules_btn.text = CoupLocale.t("rules")
+	_settings_btn.text = CoupLocale.t("settings")
+	_ledger_toggle_btn.text = CoupLocale.t("history")
+	_emote_toggle_btn.text = CoupLocale.t("emote")
+	if _unread_chat_count > 0:
+		_chat_toggle_btn.text = CoupLocale.t("chat_unread", [_unread_chat_count])
+	else:
+		_chat_toggle_btn.text = CoupLocale.t("chat")
+	_treasury_lbl.text = CoupLocale.t("treasury")
+	_hand_title_lbl.text = CoupLocale.t("your_hand")
+	_chat_title_lbl.text = CoupLocale.t("table_chat")
+	_chat_input.placeholder_text = CoupLocale.t("chat_ph")
+	_send_chat_btn.text = CoupLocale.t("send")
+	_close_chat_btn.text = CoupLocale.t("close")
+	_ledger_title_lbl.text = CoupLocale.t("claim_history")
+	_close_ledger_btn.text = CoupLocale.t("close")
+	_cancel_target_btn.text = CoupLocale.t("cancel")
+
+	var action_keys: Dictionary = {
+		CoupTypes.ActionType.INCOME: "act_income",
+		CoupTypes.ActionType.FOREIGN_AID: "act_foreign_aid",
+		CoupTypes.ActionType.COUP: "act_coup",
+		CoupTypes.ActionType.TAX: "act_tax",
+		CoupTypes.ActionType.ASSASSINATE: "act_assassinate",
+		CoupTypes.ActionType.STEAL: "act_steal",
+		CoupTypes.ActionType.EXCHANGE: "act_exchange",
+	}
+	for act_var: Variant in _action_buttons.keys():
+		var act_id: int = int(act_var)
+		var ab: Button = _action_buttons[act_var] as Button
+		if ab != null and action_keys.has(act_id):
+			ab.text = CoupLocale.t(str(action_keys[act_id]))
+
+	_last_banner_text = ""
+	if not _current_state.is_empty():
+		_render_state(_current_state)
+	else:
+		_turn_badge.text = CoupLocale.t("turn_n", [1])
+		_deck_lbl.text = CoupLocale.t("deck_n", [7])
+		_banner_lbl.text = CoupLocale.t("match_ready")
+		_chronicle_lbl.text = CoupLocale.t("match_started")
+		_ledger_dead_lbl.text = CoupLocale.t("dead_cards_prefix") + CoupLocale.t("dead_none")
 
 
 func _process(delta: float) -> void:
@@ -268,14 +322,14 @@ func _reset_match_visuals() -> void:
 	_unread_chat_count = 0
 	if _ledger_log != null:
 		_ledger_log.clear()
-		_ledger_log.append_text("[color=#9EA7B5]No claims logged yet.[/color]\n")
+		_ledger_log.append_text("[color=#9EA7B5]%s[/color]\n" % CoupLocale.t("no_claims"))
 	if _ledger_dead_lbl != null:
-		_ledger_dead_lbl.text = "Exposed Roles: None yet"
+		_ledger_dead_lbl.text = CoupLocale.t("dead_cards_prefix") + CoupLocale.t("dead_none")
 	if _chat_log != null:
 		_chat_log.clear()
-		_chat_log.append_text("[color=#9EA7B5]Table ready. Use Emote or type below.[/color]\n")
+		_chat_log.append_text("[color=#9EA7B5]%s[/color]\n" % CoupLocale.t("chat_intro"))
 	if _chat_toggle_btn != null:
-		_chat_toggle_btn.text = "Chat"
+		_chat_toggle_btn.text = CoupLocale.t("chat")
 	_animator.set_target_beam(Vector2.ZERO, Vector2.ZERO, false)
 	for c: Node in _opponents_layer.get_children():
 		c.queue_free()
@@ -292,33 +346,20 @@ func _style_top_buttons() -> void:
 		exit_match_requested.emit()
 	)
 
-	MedievalTheme.style_button(_bgm_btn, "slate", 14, false, true, 16)
-	_bgm_btn.icon = MedievalTheme.get_ui_icon("music")
-	_bgm_btn.expand_icon = true
-	_bgm_btn.pressed.connect(func() -> void:
-		_play_click()
-		if _audio != null:
-			var m: bool = _audio.toggle_bgm_mute()
-			_bgm_btn.text = "Music Off" if m else "Music On"
-	)
-
-	MedievalTheme.style_button(_sfx_btn, "slate", 14, false, true, 16)
-	_sfx_btn.icon = MedievalTheme.get_ui_icon("sound")
-	_sfx_btn.expand_icon = true
-	_sfx_btn.pressed.connect(func() -> void:
-		if _audio != null:
-			var m: bool = _audio.toggle_sfx_mute()
-			_sfx_btn.text = "Sound Off" if m else "Sound On"
-			if not m:
-				_audio.play_sfx("click")
-	)
-
 	MedievalTheme.style_button(_rules_btn, "slate", 15, false, true, 16)
 	_rules_btn.icon = MedievalTheme.get_ui_icon("help")
 	_rules_btn.expand_icon = true
 	_rules_btn.pressed.connect(func() -> void:
 		_play_click()
 		rules_requested.emit()
+	)
+
+	MedievalTheme.style_button(_settings_btn, "slate", 15, false, true, 16)
+	_settings_btn.icon = MedievalTheme.get_ui_icon("settings")
+	_settings_btn.expand_icon = true
+	_settings_btn.pressed.connect(func() -> void:
+		_play_click()
+		settings_requested.emit()
 	)
 
 
@@ -463,8 +504,8 @@ func _render_state(state: Dictionary) -> void:
 	var deck_count: int = int(state.get("deck_count", 0))
 	var turn_num: int = int(state.get("turn_number", 0))
 	var phase_now: int = int(state.get("phase", 0))
-	_deck_lbl.text = "Deck %d" % deck_count
-	_turn_badge.text = "Turn %d" % turn_num
+	_deck_lbl.text = CoupLocale.t("deck_n", [deck_count])
+	_turn_badge.text = CoupLocale.t("turn_n", [turn_num])
 	if _table_surface != null:
 		_table_surface.set_tense_mode(
 			phase_now == CoupTypes.Phase.ACTION_CHALLENGE
@@ -557,8 +598,8 @@ func _render_local_player(lp: Dictionary, is_my_turn: bool) -> void:
 			var prev_role: int = cv.current_role
 			cv.configure(i, r, rev, true, false)
 			var r_name: String = CoupTypes.get_role_name(r)
-			var act_t: String = str(CoupTypes.ROLE_ACTION_TEXT.get(r, ""))
-			var blk_t: String = str(CoupTypes.ROLE_COUNTER_TEXT.get(r, ""))
+			var act_t: String = CoupLocale.role_action(r)
+			var blk_t: String = CoupLocale.role_counter(r)
 			cv.tooltip_text = "%s — %s (%s)" % [r_name, act_t, blk_t] if r >= 0 else ""
 			if was_empty:
 				cv.position = cv.rest_local_pos
@@ -580,29 +621,29 @@ func _update_banner_and_timer(state: Dictionary, local_id: String, name_lookup: 
 	var msg: String = ""
 	match phase:
 		CoupTypes.Phase.ACTION:
-			msg = "Your Turn — Pick an Action" if cur_pid == local_id else "Waiting for %s..." % cur_name
+			msg = CoupLocale.t("your_turn") if cur_pid == local_id else CoupLocale.t("waiting_for", [cur_name])
 		CoupTypes.Phase.ACTION_CHALLENGE:
-			var act_name: String = CoupTypes.get_action_name(int(pending.get("action", 0)))
-			var actor_n: String = str(name_lookup.get(str(pending.get("actor_id", "")), "Player"))
-			msg = "%s declared %s — Challenge?" % [actor_n, act_name]
+			var act_name: String = CoupLocale.action_name(int(pending.get("action", 0)))
+			var actor_n: String = str(name_lookup.get(str(pending.get("actor_id", "")), CoupLocale.t("player_label")))
+			msg = CoupLocale.t("decl_chal", [actor_n, act_name])
 		CoupTypes.Phase.BLOCK:
-			var act_name: String = CoupTypes.get_action_name(int(pending.get("action", 0)))
-			var actor_n: String = str(name_lookup.get(str(pending.get("actor_id", "")), "Player"))
-			msg = "%s declared %s — Block?" % [actor_n, act_name]
+			var act_name: String = CoupLocale.action_name(int(pending.get("action", 0)))
+			var actor_n: String = str(name_lookup.get(str(pending.get("actor_id", "")), CoupLocale.t("player_label")))
+			msg = CoupLocale.t("decl_blk", [actor_n, act_name])
 		CoupTypes.Phase.BLOCK_CHALLENGE:
 			var blk: Dictionary = pending.get("block", {}) as Dictionary
-			var blocker_n: String = str(name_lookup.get(str(blk.get("blocker_id", "")), "Player"))
-			msg = "%s claims a Block — Challenge?" % blocker_n
+			var blocker_n: String = str(name_lookup.get(str(blk.get("blocker_id", "")), CoupLocale.t("player_label")))
+			msg = CoupLocale.t("claim_blk_chal", [blocker_n])
 		CoupTypes.Phase.LOSE_CARD:
 			var q: Array = state.get("loss_queue", []) as Array
-			var victim: String = str(name_lookup.get(str(q[0]), "Player")) if not q.is_empty() else "Player"
-			msg = "%s must lose 1 card" % victim
+			var victim: String = str(name_lookup.get(str(q[0]), CoupLocale.t("player_label"))) if not q.is_empty() else CoupLocale.t("player_label")
+			msg = CoupLocale.t("must_lose_card", [victim])
 		CoupTypes.Phase.EXCHANGE:
-			var actor_n: String = str(name_lookup.get(str(pending.get("actor_id", "")), "Player"))
-			msg = "%s is exchanging cards..." % actor_n
+			var actor_n: String = str(name_lookup.get(str(pending.get("actor_id", "")), CoupLocale.t("player_label")))
+			msg = CoupLocale.t("exchanging", [actor_n])
 		CoupTypes.Phase.GAME_OVER:
-			var w_n: String = str(name_lookup.get(str(state.get("winner_id", "")), "Player"))
-			msg = "%s wins the game!" % w_n
+			var w_n: String = str(name_lookup.get(str(state.get("winner_id", "")), CoupLocale.t("player_label")))
+			msg = CoupLocale.t("wins_game", [w_n])
 
 	if msg != _last_banner_text:
 		_last_banner_text = msg
@@ -692,7 +733,7 @@ func _on_action_btn_pressed(action: int) -> void:
 	_play_click()
 	if CoupTypes.action_requires_target(action):
 		_pending_target_action = action
-		_target_hint_lbl.text = "Select a player above to target %s" % CoupTypes.get_action_name(action)
+		_target_hint_lbl.text = CoupLocale.t("target_hint", [CoupLocale.action_name(action)])
 		_target_hint_lbl.visible = true
 		_render_state(_current_state)
 		return
@@ -1118,7 +1159,7 @@ func _build_social_bar_and_chat() -> void:
 			_emote_popover.visible = false
 			_ledger_drawer.visible = false
 			_unread_chat_count = 0
-			_chat_toggle_btn.text = "Chat"
+			_chat_toggle_btn.text = CoupLocale.t("chat")
 			_chat_input.grab_focus()
 	)
 
@@ -1150,12 +1191,12 @@ func _update_claim_ledger(state: Dictionary, _name_lookup: Dictionary) -> void:
 		var cnt: int = int(dead_counts.get(r_val, 0))
 		if cnt > 0:
 			role_parts.append("%s %d/3" % [CoupTypes.get_role_name(r_val), cnt])
-	_ledger_dead_lbl.text = "Dead Cards: " + (" · ".join(role_parts) if not role_parts.is_empty() else "None yet")
+	_ledger_dead_lbl.text = CoupLocale.t("dead_cards_prefix") + (" · ".join(role_parts) if not role_parts.is_empty() else CoupLocale.t("dead_none"))
 
 	var log_arr: Array = state.get("action_log", []) as Array
 	_ledger_log.clear()
 	if log_arr.is_empty():
-		_ledger_log.append_text("[color=#9EA7B5]No claims logged yet.[/color]\n")
+		_ledger_log.append_text("[color=#9EA7B5]%s[/color]\n" % CoupLocale.t("no_claims"))
 		return
 	var start_idx: int = maxi(0, log_arr.size() - 24)
 	for idx: int in range(log_arr.size() - 1, start_idx - 1, -1):
@@ -1205,7 +1246,7 @@ func _on_chat_message_received(sender_id: String, sender_name: String, text: Str
 		])
 	if not _chat_drawer.visible and _chat_toggle_btn != null and sender_id != local_id:
 		_unread_chat_count += 1
-		_chat_toggle_btn.text = "Chat (%d)" % _unread_chat_count
+		_chat_toggle_btn.text = CoupLocale.t("chat_unread", [_unread_chat_count])
 
 	if _net != null and _net.is_host_node() and sender_id == local_id:
 		_maybe_schedule_bot_chat_reply(text)

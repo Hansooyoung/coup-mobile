@@ -316,6 +316,17 @@ func _test_full_ui_lifecycle_and_orphans() -> bool:
 		assert_true(modals.visible, "hunt_modal_opens")
 		modals.hide_modal()
 
+		modals.show_settings_modal(true)
+		assert_true(modals.is_showing_settings(), "hunt_settings_modal_opens")
+		CoupLocale.set_locale("id")
+		assert_true(tbl._exit_btn.text == "Keluar" and tbl._settings_btn.text == "Pengaturan", "hunt_live_id_translation")
+		CoupLocale.set_avatar_key("knight")
+		assert_true(CoupLocale.get_avatar_key() == "knight", "hunt_avatar_saved")
+		CoupLocale.set_locale("en")
+		CoupLocale.set_avatar_key("bard")
+		CoupLocale.set_player_name("Player")
+		modals.hide_modal()
+
 		_main_inst._on_play_again()
 		for _i: int in range(24):
 			await create_timer(0.05).timeout

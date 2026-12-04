@@ -108,11 +108,11 @@ func update_from_player(pdata: Dictionary, is_current_turn: bool, is_host_seat: 
 	_prev_coins = coins
 
 	if not connected and not is_bot:
-		_role_tag.text = "Offline"
+		_role_tag.text = CoupLocale.t("offline_label")
 	elif is_bot:
-		_role_tag.text = CoupTypes.get_difficulty_label(personality)
+		_role_tag.text = CoupLocale.difficulty_label(personality)
 	else:
-		_role_tag.text = "Player"
+		_role_tag.text = CoupLocale.t("player_label")
 
 	_avatar_icon.texture = MedievalTheme.get_avatar_texture(avatar_key, is_bot, personality)
 

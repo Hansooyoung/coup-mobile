@@ -185,8 +185,8 @@ func bind_audio(audio: AudioController) -> void:
 
 func start_boot_sequence(done_cb: Callable = Callable()) -> void:
 	_on_done = done_cb
-	_mode_lbl.text = "Loading Game"
-	_status_lbl.text = "Click the center card to preview another role"
+	_mode_lbl.text = CoupLocale.t("loading_game")
+	_status_lbl.text = CoupLocale.t("loading_tip")
 	_role_cursor = randi() % SPOTLIGHT_ROLES.size()
 	_apply_spotlight_role(_role_cursor)
 	var is_headless: bool = (DisplayServer.get_name() == "headless")

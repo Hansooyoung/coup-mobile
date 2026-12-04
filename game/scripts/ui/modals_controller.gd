@@ -201,28 +201,213 @@ func is_showing_rules() -> bool:
 	return visible and _active_mode == "rules"
 
 
+func is_showing_settings() -> bool:
+	return visible and _active_mode == "settings"
+
+
+func show_settings_modal(allow_identity_edit: bool = true) -> void:
+	_clear_dynamic_rows()
+	_active_mode = "settings"
+	_modal_timer_active = false
+	_timer_row.visible = false
+	_vignette_bg.visible = false
+	_dialog_panel.custom_minimum_size = Vector2(610.0, 420.0)
+	_scrim.color = Color(0.055, 0.075, 0.105, 0.62)
+
+	_title_lbl.text = CoupLocale.t("settings_title")
+	_desc_lbl.text = CoupLocale.t("settings_desc")
+	_sub_lbl.visible = not allow_identity_edit
+	if not allow_identity_edit:
+		_sub_lbl.text = CoupLocale.t("mid_match_note")
+
+	var settings_box: VBoxContainer = VBoxContainer.new()
+	settings_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	settings_box.add_theme_constant_override("separation", 12)
+
+	var lang_row: HBoxContainer = HBoxContainer.new()
+	lang_row.add_theme_constant_override("separation", 10)
+	var lang_lbl: Label = Label.new()
+	lang_lbl.custom_minimum_size = Vector2(138.0, 0.0)
+	lang_lbl.text = CoupLocale.t("language_lbl")
+	MedievalTheme.style_label(lang_lbl, 15, MedievalTheme.COL_INK, MedievalTheme.FONT_UI_BOLD_PATH)
+	lang_row.add_child(lang_lbl)
+
+	var en_btn: Button = Button.new()
+	en_btn.text = "English"
+	en_btn.custom_minimum_size = Vector2(0.0, 48.0)
+	en_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	MedievalTheme.style_button(en_btn, "crimson" if CoupLocale.get_locale() == "en" else "slate", 15)
+	en_btn.pressed.connect(func() -> void:
+		if _audio != null:
+			_audio.play_sfx("click")
+		CoupLocale.set_locale("en")
+		show_settings_modal(allow_identity_edit)
+	)
+	lang_row.add_child(en_btn)
+
+	var id_btn: Button = Button.new()
+	id_btn.text = "Bahasa Indonesia"
+	id_btn.custom_minimum_size = Vector2(0.0, 48.0)
+	id_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	MedievalTheme.style_button(id_btn, "crimson" if CoupLocale.get_locale() == "id" else "slate", 15)
+	id_btn.pressed.connect(func() -> void:
+		if _audio != null:
+			_audio.play_sfx("click")
+		CoupLocale.set_locale("id")
+		show_settings_modal(allow_identity_edit)
+	)
+	lang_row.add_child(id_btn)
+	settings_box.add_child(lang_row)
+
+	var name_row: HBoxContainer = HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 10)
+	var name_lbl: Label = Label.new()
+	name_lbl.custom_minimum_size = Vector2(138.0, 0.0)
+	name_lbl.text = CoupLocale.t("player_name_lbl")
+	MedievalTheme.style_label(name_lbl, 15, MedievalTheme.COL_INK, MedievalTheme.FONT_UI_BOLD_PATH)
+	name_row.add_child(name_lbl)
+
+	var name_edit: LineEdit = LineEdit.new()
+	name_edit.custom_minimum_size = Vector2(0.0, 48.0)
+	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_edit.max_length = 16
+	name_edit.placeholder_text = CoupLocale.t("player_name_ph")
+	name_edit.text = CoupLocale.get_player_name()
+	name_edit.text_submitted.connect(func(new_txt: String) -> void:
+		CoupLocale.set_player_name(new_txt)
+	)
+	name_edit.focus_exited.connect(func() -> void:
+		if is_instance_valid(name_edit):
+			CoupLocale.set_player_name(name_edit.text)
+	)
+	name_row.add_child(name_edit)
+	settings_box.add_child(name_row)
+
+	var av_row: HBoxContainer = HBoxContainer.new()
+	av_row.add_theme_constant_override("separation", 10)
+	var av_lbl: Label = Label.new()
+	av_lbl.custom_minimum_size = Vector2(138.0, 0.0)
+	av_lbl.text = CoupLocale.t("avatar_lbl")
+	MedievalTheme.style_label(av_lbl, 15, MedievalTheme.COL_INK, MedievalTheme.FONT_UI_BOLD_PATH)
+	av_row.add_child(av_lbl)
+
+	var av_list: HBoxContainer = HBoxContainer.new()
+	av_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	av_list.add_theme_constant_override("separation", 10)
+	for av_key: String in MedievalTheme.HUMAN_AVATARS:
+		var av_col: VBoxContainer = VBoxContainer.new()
+		av_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		av_col.alignment = BoxContainer.ALIGNMENT_CENTER
+		av_col.add_theme_constant_override("separation", 4)
+
+		var av_btn: Button = Button.new()
+		av_btn.custom_minimum_size = Vector2(56.0, 56.0)
+		av_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		av_btn.icon = MedievalTheme.get_avatar_texture(av_key, false, 0)
+		av_btn.expand_icon = true
+		av_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		MedievalTheme.style_button(av_btn, "crimson" if CoupLocale.get_avatar_key() == av_key else "slate", 13, false, false, 40)
+		var captured_av: String = av_key
+		av_btn.pressed.connect(func() -> void:
+			if _audio != null:
+				_audio.play_sfx("click")
+			CoupLocale.set_player_name(name_edit.text)
+			CoupLocale.set_avatar_key(captured_av)
+			show_settings_modal(allow_identity_edit)
+		)
+		av_col.add_child(av_btn)
+
+		var cap: Label = Label.new()
+		cap.text = CoupLocale.avatar_label(av_key)
+		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		MedievalTheme.style_label(cap, 12, MedievalTheme.COL_INK_SOFT, MedievalTheme.FONT_UI_BOLD_PATH)
+		av_col.add_child(cap)
+		av_list.add_child(av_col)
+	av_row.add_child(av_list)
+	settings_box.add_child(av_row)
+
+	var audio_row: HBoxContainer = HBoxContainer.new()
+	audio_row.add_theme_constant_override("separation", 10)
+	var aud_lbl: Label = Label.new()
+	aud_lbl.custom_minimum_size = Vector2(138.0, 0.0)
+	aud_lbl.text = CoupLocale.t("audio_lbl")
+	MedievalTheme.style_label(aud_lbl, 15, MedievalTheme.COL_INK, MedievalTheme.FONT_UI_BOLD_PATH)
+	audio_row.add_child(aud_lbl)
+
+	var bgm_muted: bool = _audio.is_bgm_muted() if _audio != null else CoupLocale.is_bgm_muted()
+	var bgm_btn: Button = Button.new()
+	bgm_btn.text = CoupLocale.t("music_off" if bgm_muted else "music_on")
+	bgm_btn.icon = MedievalTheme.get_ui_icon("music")
+	bgm_btn.expand_icon = true
+	bgm_btn.custom_minimum_size = Vector2(0.0, 48.0)
+	bgm_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	MedievalTheme.style_button(bgm_btn, "slate" if bgm_muted else "crimson", 14, false, true, 16)
+	bgm_btn.pressed.connect(func() -> void:
+		var next_m: bool = _audio.toggle_bgm_mute() if _audio != null else not CoupLocale.is_bgm_muted()
+		CoupLocale.set_bgm_muted(next_m)
+		if _audio != null:
+			_audio.play_sfx("click")
+		show_settings_modal(allow_identity_edit)
+	)
+	audio_row.add_child(bgm_btn)
+
+	var sfx_muted: bool = _audio.is_sfx_muted() if _audio != null else CoupLocale.is_sfx_muted()
+	var sfx_btn: Button = Button.new()
+	sfx_btn.text = CoupLocale.t("sound_off" if sfx_muted else "sound_on")
+	sfx_btn.icon = MedievalTheme.get_ui_icon("sound")
+	sfx_btn.expand_icon = true
+	sfx_btn.custom_minimum_size = Vector2(0.0, 48.0)
+	sfx_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	MedievalTheme.style_button(sfx_btn, "slate" if sfx_muted else "crimson", 14, false, true, 16)
+	sfx_btn.pressed.connect(func() -> void:
+		var next_m: bool = _audio.toggle_sfx_mute() if _audio != null else not CoupLocale.is_sfx_muted()
+		CoupLocale.set_sfx_muted(next_m)
+		if _audio != null and not next_m:
+			_audio.play_sfx("click")
+		show_settings_modal(allow_identity_edit)
+	)
+	audio_row.add_child(sfx_btn)
+	settings_box.add_child(audio_row)
+
+	_cards_row.add_child(settings_box)
+
+	var done_btn: Button = Button.new()
+	done_btn.text = CoupLocale.t("done")
+	done_btn.custom_minimum_size = Vector2(170.0, 48.0)
+	MedievalTheme.style_button(done_btn, "crimson", 16)
+	done_btn.pressed.connect(func() -> void:
+		CoupLocale.set_player_name(name_edit.text)
+		hide_modal()
+	)
+	_footer_row.add_child(done_btn)
+
+	_open_animated()
+	done_btn.grab_focus()
+
+
 func show_rules_cheat_sheet() -> void:
 	_clear_dynamic_rows()
 	_active_mode = "rules"
 	_modal_timer_active = false
 	_timer_row.visible = false
 	_vignette_bg.visible = false
+	_sub_lbl.visible = true
 	_dialog_panel.custom_minimum_size = Vector2(780.0, 440.0)
 	_scrim.color = Color(0.055, 0.075, 0.105, 0.62)
 
-	_title_lbl.text = "How to Play"
-	_desc_lbl.text = "Each player starts with 2 hidden cards and 2 coins. At 10 or more coins, Coup is mandatory."
-	_sub_lbl.text = "Any character claim or block can be Challenged. Losing a challenge reveals 1 card; Assassin's 3 coins refund only if caught bluffing on challenge."
+	_title_lbl.text = CoupLocale.t("rules_title")
+	_desc_lbl.text = CoupLocale.t("rules_desc")
+	_sub_lbl.text = CoupLocale.t("rules_sub")
 
 	var grid: VBoxContainer = VBoxContainer.new()
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("separation", 8)
 	var rows_data: Array[Array] = [
-		[CoupTypes.Role.DUKE, "Duke", "Tax gains 3 coins. Blocks Foreign Aid.", "Challengeable"],
-		[CoupTypes.Role.ASSASSIN, "Assassin", "Pay 3 coins to remove 1 opponent card.", "Blocked by Contessa"],
-		[CoupTypes.Role.CAPTAIN, "Captain", "Steal up to 2 coins from an opponent.", "Blocked by Captain or Ambassador"],
-		[CoupTypes.Role.AMBASSADOR, "Ambassador", "Draw 2 cards, keep up to 2, return rest.", "Blocks Steal"],
-		[CoupTypes.Role.CONTESSA, "Contessa", "Blocks an Assassin targeting you.", "Challengeable"],
+		[CoupTypes.Role.DUKE, "Duke", CoupLocale.role_action(CoupTypes.Role.DUKE), CoupLocale.role_counter(CoupTypes.Role.DUKE)],
+		[CoupTypes.Role.ASSASSIN, "Assassin", CoupLocale.role_action(CoupTypes.Role.ASSASSIN), CoupLocale.role_counter(CoupTypes.Role.ASSASSIN)],
+		[CoupTypes.Role.CAPTAIN, "Captain", CoupLocale.role_action(CoupTypes.Role.CAPTAIN), CoupLocale.role_counter(CoupTypes.Role.CAPTAIN)],
+		[CoupTypes.Role.AMBASSADOR, "Ambassador", CoupLocale.role_action(CoupTypes.Role.AMBASSADOR), CoupLocale.role_counter(CoupTypes.Role.AMBASSADOR)],
+		[CoupTypes.Role.CONTESSA, "Contessa", CoupLocale.role_action(CoupTypes.Role.CONTESSA), CoupLocale.role_counter(CoupTypes.Role.CONTESSA)],
 	]
 	for item: Array in rows_data:
 		var r_row: HBoxContainer = HBoxContainer.new()
@@ -249,7 +434,7 @@ func show_rules_cheat_sheet() -> void:
 		grid.add_child(r_row)
 
 	var gen_lbl: Label = Label.new()
-	gen_lbl.text = "General Actions — Income gains 1 coin • Foreign Aid gains 2 coins, Duke blocks • Coup costs 7 coins, unblockable."
+	gen_lbl.text = CoupLocale.t("rules_gen")
 	gen_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	gen_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	MedievalTheme.style_label(gen_lbl, 14, MedievalTheme.COL_CRIMSON, MedievalTheme.FONT_UI_BOLD_PATH)
@@ -258,7 +443,7 @@ func show_rules_cheat_sheet() -> void:
 	_cards_row.add_child(grid)
 
 	var close_btn: Button = Button.new()
-	close_btn.text = "Close"
+	close_btn.text = CoupLocale.t("close")
 	close_btn.custom_minimum_size = Vector2(150.0, 48.0)
 	MedievalTheme.style_button(close_btn, "slate", 16)
 	close_btn.pressed.connect(hide_modal)
@@ -329,28 +514,34 @@ func _show_interrupt(phase: int, pending: Dictionary, local_id: String, state_ve
 	var action: int = int(pending.get("action", -1))
 	var actor_name: String = str(name_lookup.get(actor_id, actor_id))
 	var target_name: String = str(name_lookup.get(target_id, target_id))
-	var act_name: String = CoupTypes.get_action_name(action)
+	var act_name: String = CoupLocale.action_name(action)
 
 	if phase == CoupTypes.Phase.ACTION_CHALLENGE:
 		var claimed: int = int(pending.get("claimed_role", CoupTypes.ROLE_HIDDEN))
 		var role_name: String = CoupTypes.get_role_name(claimed)
-		_title_lbl.text = "Challenge?"
-		_desc_lbl.text = "%s claims %s (%s%s)" % [actor_name, role_name, act_name, " → %s" % target_name if not target_id.is_empty() else ""]
+		_title_lbl.text = CoupLocale.t("challenge_title")
+		if target_id.is_empty():
+			_desc_lbl.text = CoupLocale.t("claims_role", [actor_name, role_name, act_name])
+		else:
+			_desc_lbl.text = CoupLocale.t("claims_with_target", [actor_name, role_name, act_name, target_name])
 	elif phase == CoupTypes.Phase.BLOCK:
-		_title_lbl.text = "Block?"
-		_desc_lbl.text = "%s uses %s%s" % [actor_name, act_name, " on YOU" if target_id == local_id else ""]
+		_title_lbl.text = CoupLocale.t("block_title")
+		if target_id == local_id:
+			_desc_lbl.text = CoupLocale.t("uses_on_you", [actor_name, act_name])
+		else:
+			_desc_lbl.text = CoupLocale.t("seeks_aid", [actor_name])
 	else:
 		var blk: Dictionary = pending.get("block", {}) as Dictionary
 		var blocker_id: String = str(blk.get("blocker_id", ""))
 		var b_role: int = int(blk.get("role", CoupTypes.ROLE_HIDDEN))
 		var blocker_name: String = str(name_lookup.get(blocker_id, blocker_id))
-		_title_lbl.text = "Challenge Block?"
-		_desc_lbl.text = "%s blocks with %s" % [blocker_name, CoupTypes.get_role_name(b_role)]
+		_title_lbl.text = CoupLocale.t("challenge_block_title")
+		_desc_lbl.text = CoupLocale.t("blocks_with_role", [blocker_name, CoupTypes.get_role_name(b_role)])
 
 	_start_modal_timer(INTERRUPT_MODAL_TIMEOUT)
 
 	var pass_btn: Button = Button.new()
-	pass_btn.text = "Allow" if phase == CoupTypes.Phase.ACTION_CHALLENGE or phase == CoupTypes.Phase.BLOCK else "Accept"
+	pass_btn.text = CoupLocale.t("allow" if phase == CoupTypes.Phase.ACTION_CHALLENGE or phase == CoupTypes.Phase.BLOCK else "accept")
 	pass_btn.icon = MedievalTheme.get_ui_icon("pass")
 	pass_btn.expand_icon = true
 	pass_btn.custom_minimum_size = Vector2(150.0, 48.0)
@@ -360,7 +551,7 @@ func _show_interrupt(phase: int, pending: Dictionary, local_id: String, state_ve
 
 	if phase == CoupTypes.Phase.ACTION_CHALLENGE or phase == CoupTypes.Phase.BLOCK_CHALLENGE:
 		var chal_btn: Button = Button.new()
-		chal_btn.text = "Challenge!"
+		chal_btn.text = CoupLocale.t("challenge_btn")
 		chal_btn.icon = MedievalTheme.get_ui_icon("challenge")
 		chal_btn.expand_icon = true
 		chal_btn.custom_minimum_size = Vector2(168.0, 48.0)
@@ -400,8 +591,8 @@ func _show_lose_card(state: Dictionary, local_id: String) -> void:
 	_dialog_panel.custom_minimum_size = Vector2(540.0, 320.0)
 	_scrim.color = Color(0.14, 0.05, 0.08, 0.62)
 
-	_title_lbl.text = "Lose 1 Card"
-	_desc_lbl.text = "Tap a card to reveal it."
+	_title_lbl.text = CoupLocale.t("lose_title")
+	_desc_lbl.text = CoupLocale.t("lose_desc")
 	_sub_lbl.visible = false
 	_modal_fallback_lose_idx = -1
 	_start_modal_timer(DECISION_MODAL_TIMEOUT)
@@ -443,10 +634,10 @@ func _show_exchange(state: Dictionary) -> void:
 	_exchange_selected.clear()
 	_exchange_cards.clear()
 
-	_title_lbl.text = "Exchange Cards"
-	_desc_lbl.text = "Keep %d card%s." % [_exchange_keep_count, "s" if _exchange_keep_count > 1 else ""]
+	_title_lbl.text = CoupLocale.t("exchange_title")
+	_desc_lbl.text = CoupLocale.t("exchange_desc", [_exchange_keep_count])
 	_sub_lbl.visible = true
-	_sub_lbl.text = "Selected 0 / %d" % _exchange_keep_count
+	_sub_lbl.text = CoupLocale.t("selected_of", [0, _exchange_keep_count])
 	_start_modal_timer(DECISION_MODAL_TIMEOUT)
 
 	for idx: int in range(pool.size()):
@@ -460,8 +651,8 @@ func _show_exchange(state: Dictionary) -> void:
 		_exchange_cards.append(cv)
 
 	_confirm_exchange_btn = Button.new()
-	_confirm_exchange_btn.text = "Confirm %d %s" % [_exchange_keep_count, "Card" if _exchange_keep_count == 1 else "Cards"]
-	_confirm_exchange_btn.custom_minimum_size = Vector2(210.0, 46.0)
+	_confirm_exchange_btn.text = CoupLocale.t("confirm")
+	_confirm_exchange_btn.custom_minimum_size = Vector2(210.0, 48.0)
 	_confirm_exchange_btn.disabled = true
 	MedievalTheme.style_button(_confirm_exchange_btn, "slate", 18)
 	_confirm_exchange_btn.pressed.connect(func() -> void:
@@ -484,7 +675,7 @@ func _on_exchange_card_toggled(idx: int) -> void:
 		var is_sel: bool = i in _exchange_selected
 		_exchange_cards[i].set_selectable(true, is_sel)
 
-	_sub_lbl.text = "Selected %d of %d" % [_exchange_selected.size(), _exchange_keep_count]
+	_sub_lbl.text = CoupLocale.t("selected_of", [_exchange_selected.size(), _exchange_keep_count])
 	if _confirm_exchange_btn != null:
 		_confirm_exchange_btn.disabled = (_exchange_selected.size() != _exchange_keep_count)
 
@@ -506,11 +697,11 @@ func _show_game_over(state: Dictionary, local_id: String, name_lookup: Dictionar
 	_vignette_bg.texture = MedievalTheme.get_tex("res://assets/arena/%s.png" % ("win_bg" if is_victory else "lose_bg"))
 	_vignette_bg.visible = true
 
-	_title_lbl.text = "You Win!" if is_victory else "Match Over"
+	_title_lbl.text = CoupLocale.t("you_win" if is_victory else "match_over")
 	var w_name: String = str(name_lookup.get(winner_id, winner_id))
-	_desc_lbl.text = "%s won the match in %d turns." % [w_name, int(state.get("turn_number", 0))]
+	_desc_lbl.text = CoupLocale.t("won_in_turns", [w_name, int(state.get("turn_number", 0))])
 	_sub_lbl.visible = true
-	_sub_lbl.text = "Final Standings"
+	_sub_lbl.text = CoupLocale.t("final_standings")
 
 	var rank_box: VBoxContainer = VBoxContainer.new()
 	rank_box.add_theme_constant_override("separation", 6)
@@ -519,21 +710,21 @@ func _show_game_over(state: Dictionary, local_id: String, name_lookup: Dictionar
 		var pid: String = str(placements[r_i])
 		var row_lbl: Label = Label.new()
 		row_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var mark: String = "  •  You" if pid == local_id else ""
+		var mark: String = "  •  %s" % CoupLocale.t("you") if pid == local_id else ""
 		row_lbl.text = "#%d  %s%s" % [r_i + 1, str(name_lookup.get(pid, pid)), mark]
 		MedievalTheme.style_label(row_lbl, 18 if r_i == 0 else 15, MedievalTheme.COL_CRIMSON if r_i == 0 else MedievalTheme.COL_INK, MedievalTheme.FONT_UI_BOLD_PATH)
 		rank_box.add_child(row_lbl)
 	_cards_row.add_child(rank_box)
 
 	var replay_btn: Button = Button.new()
-	replay_btn.text = "Play Again"
+	replay_btn.text = CoupLocale.t("play_again")
 	replay_btn.custom_minimum_size = Vector2(180.0, 48.0)
 	MedievalTheme.style_button(replay_btn, "crimson", 19)
 	replay_btn.pressed.connect(func() -> void: play_again_requested.emit())
 	_footer_row.add_child(replay_btn)
 
 	var menu_btn: Button = Button.new()
-	menu_btn.text = "Main Menu"
+	menu_btn.text = CoupLocale.t("main_menu")
 	menu_btn.custom_minimum_size = Vector2(160.0, 48.0)
 	MedievalTheme.style_button(menu_btn, "slate", 18)
 	menu_btn.pressed.connect(func() -> void: quit_to_menu_requested.emit())

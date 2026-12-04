@@ -72,10 +72,33 @@ func _ready() -> void:
 	_start_btn.pressed.connect(_on_start_match_pressed)
 	_leave_btn.pressed.connect(_on_leave_room_pressed)
 
+	_apply_locale_texts()
 	_refresh_room_controls_state(false, false)
 	_rebuild_rooms_list()
 	_on_lobby_updated([])
 	_host_btn.grab_focus()
+
+
+func _apply_locale_texts() -> void:
+	_back_btn.text = CoupLocale.t("back")
+	_title_lbl.text = CoupLocale.t("lan_title")
+	_host_btn.text = CoupLocale.t("host_room")
+	_join_ip_btn.text = CoupLocale.t("join_ip")
+	_start_btn.text = CoupLocale.t("start_match")
+	_leave_btn.text = CoupLocale.t("leave")
+	var hdr_host: Label = get_node_or_null("SafeMargin/VBox/Columns/LeftPanel/VBox/HostBox/HeaderHost") as Label
+	if hdr_host != null:
+		hdr_host.text = CoupLocale.t("create_room")
+	var hdr_join: Label = get_node_or_null("SafeMargin/VBox/Columns/LeftPanel/VBox/JoinBox/HeaderJoin") as Label
+	if hdr_join != null:
+		hdr_join.text = CoupLocale.t("join_room")
+	var hdr_rooms: Label = get_node_or_null("SafeMargin/VBox/Columns/LeftPanel/VBox/JoinBox/HeaderRooms") as Label
+	if hdr_rooms != null:
+		hdr_rooms.text = CoupLocale.t("avail_rooms")
+	_room_name_input.placeholder_text = CoupLocale.t("room_default")
+	if _room_name_input.text == "My Game Room" or _room_name_input.text == "Meja Permainanku":
+		_room_name_input.text = CoupLocale.t("room_default")
+	_status_lbl.text = CoupLocale.t("ready")
 
 
 func _process(_delta: float) -> void:
@@ -98,7 +121,7 @@ func setup(net: CoupNetwork, audio: AudioController, p_name: String, av_key: Str
 	_audio = audio
 	_player_name = p_name
 	_avatar_key = av_key
-	_identity_lbl.text = "%s  •  %s" % [p_name, av_key.capitalize()]
+	_identity_lbl.text = "%s  •  %s" % [p_name, CoupLocale.avatar_label(av_key)]
 
 	if not _net.room_discovered.is_connected(_on_room_discovered):
 		_net.room_discovered.connect(_on_room_discovered)
@@ -121,16 +144,16 @@ func setup(net: CoupNetwork, audio: AudioController, p_name: String, av_key: Str
 
 func _build_add_bot_buttons() -> void:
 	var bot_specs: Array[Array] = [
-		[CoupTypes.BotPersonality.CAUTIOUS, "+ Easy Bot"],
-		[CoupTypes.BotPersonality.ANALYTICAL, "+ Normal Bot"],
-		[CoupTypes.BotPersonality.AGGRESSIVE, "+ Hard Bot"],
-		[CoupTypes.BotPersonality.DECEPTIVE, "+ Tricky Bot"],
+		[CoupTypes.BotPersonality.CAUTIOUS, "bot_add_easy"],
+		[CoupTypes.BotPersonality.ANALYTICAL, "bot_add_normal"],
+		[CoupTypes.BotPersonality.AGGRESSIVE, "bot_add_hard"],
+		[CoupTypes.BotPersonality.DECEPTIVE, "bot_add_tricky"],
 	]
 	for item: Array in bot_specs:
 		var pers: int = int(item[0])
-		var title: String = str(item[1])
+		var title_key: String = str(item[1])
 		var b: Button = Button.new()
-		b.text = title
+		b.text = CoupLocale.t(title_key)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(0.0, 48.0)
 		MedievalTheme.style_button(b, "slate", 13)
@@ -194,7 +217,7 @@ func _rebuild_rooms_list() -> void:
 		c.queue_free()
 	if _discovered_rooms.is_empty():
 		var empty_lbl: Label = Label.new()
-		empty_lbl.text = "No LAN rooms found yet. Create a room or join by IP."
+		empty_lbl.text = CoupLocale.t("no_rooms")
 		MedievalTheme.style_label(empty_lbl, 14, MedievalTheme.COL_PARCHMENT, MedievalTheme.FONT_UI_MED_PATH)
 		_rooms_list.add_child(empty_lbl)
 		return
@@ -214,7 +237,7 @@ func _rebuild_rooms_list() -> void:
 		MedievalTheme.style_label(lbl, 14, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
 
 		var jbtn: Button = Button.new()
-		jbtn.text = "Join"
+		jbtn.text = CoupLocale.t("join")
 		jbtn.custom_minimum_size = Vector2(84.0, 48.0)
 		MedievalTheme.style_button(jbtn, "crimson", 15)
 		var host_ip: String = str(info.get("host_ip", "127.0.0.1"))
@@ -239,10 +262,10 @@ func _on_lobby_updated(players: Array[Dictionary]) -> void:
 	for c: Node in _seats_list.get_children():
 		c.queue_free()
 	var is_host: bool = _net != null and _net.is_host_node()
-	_seats_title.text = "Players  •  %d / 6" % players.size()
+	_seats_title.text = CoupLocale.t("players_count", [players.size()])
 	if players.is_empty():
 		var guide_lbl: Label = Label.new()
-		guide_lbl.text = "Host a room or join one on the left to fill seats.\nSupports 2–6 human players or AI bots."
+		guide_lbl.text = CoupLocale.t("seats_empty")
 		guide_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		MedievalTheme.style_label(guide_lbl, 14, Color("#9EA7B5"), MedievalTheme.FONT_UI_MED_PATH)
 		_seats_list.add_child(guide_lbl)
@@ -264,7 +287,7 @@ func _on_lobby_updated(players: Array[Dictionary]) -> void:
 		var lbl: Label = Label.new()
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var seat_idx: int = int(p.get("seat_index", 0)) + 1
-		var tag: String = CoupTypes.get_difficulty_label(pers) if is_bot else ("Host" if seat_idx == 1 else "Guest")
+		var tag: String = CoupLocale.difficulty_label(pers) if is_bot else (CoupLocale.t("host_tag") if seat_idx == 1 else CoupLocale.t("guest_tag"))
 		lbl.text = "%d. %s  —  %s" % [seat_idx, str(p.get("name", "Player")), tag]
 		MedievalTheme.style_label(lbl, 15, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
 

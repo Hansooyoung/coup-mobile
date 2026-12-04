@@ -67,24 +67,19 @@ grow_horizontal = 2
 theme_override_constants/separation = 6
 
 [node name="ExitButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
-custom_minimum_size = Vector2(84, 48)
+custom_minimum_size = Vector2(88, 48)
 layout_mode = 2
 text = "Exit"
 
-[node name="BgmButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
-custom_minimum_size = Vector2(118, 48)
-layout_mode = 2
-text = "Music On"
-
-[node name="SfxButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
-custom_minimum_size = Vector2(118, 48)
-layout_mode = 2
-text = "Sound On"
-
 [node name="RulesButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
-custom_minimum_size = Vector2(92, 48)
+custom_minimum_size = Vector2(96, 48)
 layout_mode = 2
 text = "Rules"
+
+[node name="SettingsButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
+custom_minimum_size = Vector2(114, 48)
+layout_mode = 2
+text = "Settings"
 
 [node name="SpeedButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
 custom_minimum_size = Vector2(74, 48)
@@ -97,17 +92,17 @@ size_flags_horizontal = 3
 mouse_filter = 2
 
 [node name="LedgerButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
-custom_minimum_size = Vector2(96, 48)
+custom_minimum_size = Vector2(102, 48)
 layout_mode = 2
 text = "History"
 
 [node name="EmoteButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
-custom_minimum_size = Vector2(86, 48)
+custom_minimum_size = Vector2(90, 48)
 layout_mode = 2
 text = "Emote"
 
 [node name="ChatButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
-custom_minimum_size = Vector2(92, 48)
+custom_minimum_size = Vector2(108, 48)
 layout_mode = 2
 text = "Chat"
 
