@@ -104,7 +104,7 @@ func _step_any_bot(eng: CoupEngine, pers_by_id: Dictionary, rng: RandomNumberGen
 				continue
 			var resp_st: Dictionary = eng.sanitize_for(resp_id)
 			var react: Dictionary = CoupBot.decide_reaction(resp_st, resp_id, int(pers_by_id.get(resp_id, 0)), rng)
-			var mode: String = str(react.get("mode", "pass"))
+			var mode: String = str(react.get("type", "pass"))
 			if mode == "challenge":
 				eng.challenge(resp_id)
 			elif mode == "block":
@@ -246,6 +246,25 @@ func _test_sanitization_and_privacy_invariants() -> bool:
 
 	var net: CoupNetwork = CoupNetwork.new()
 	net.host_offline_solo("  [b][color=red]Player[/color][/b]\n\r   ", "bard")
+	var lp_arr: Array[Dictionary] = net.get_lobby_players()
+	assert_true(lp_arr.size() == 1 and not str(lp_arr[0]["name"]).contains("\n") and not str(lp_arr[0]["name"]).contains("\r"), "sanitize_strips_newlines")
+	net.update_local_profile("Dani\n\tKsatria", "knight")
+	lp_arr = net.get_lobby_players()
+	assert_true(str(lp_arr[0].get("avatar_key", "")) == "knight" and not str(lp_arr[0].get("name", "")).contains("\t"), "update_local_profile_syncs")
+	var bot_added: Dictionary = net.add_bot(CoupTypes.BotPersonality.ANALYTICAL, "Bot Tes")
+	assert_true(bot_added.has("avatar_key"), "add_bot_has_avatar_key")
+
+	# CoupLocale EN <-> ID parity and log/toast formatting
+	var en_dict: Dictionary = CoupLocale.STRINGS.get("en", {}) as Dictionary
+	var id_dict: Dictionary = CoupLocale.STRINGS.get("id", {}) as Dictionary
+	assert_true(en_dict.size() == id_dict.size() and en_dict.size() > 150, "locale_dict_same_size")
+	for k: Variant in en_dict.keys():
+		assert_true(id_dict.has(k), "locale_id_has_%s" % str(k))
+	CoupLocale.set_locale("id")
+	var fmt_log: String = CoupLocale.format_log_summary({"turn": 2, "type": "action", "action": CoupTypes.ActionType.TAX, "actor_id": "p1", "claimed_role": CoupTypes.Role.DUKE}, {"p1": "Dani"})
+	var fmt_toast: String = CoupLocale.format_toast_event({"reason": "tax", "actor_id": "p1"}, {"p1": "Dani"})
+	assert_true(fmt_log.contains("Pajak") and fmt_toast.contains("Pajak"), "locale_id_formats_log_and_toast")
+	CoupLocale.set_locale("en")
 	var received: Array[String] = []
 	net.chat_message_received.connect(func(_sid: String, _sn: String, txt: String, _em: bool) -> void:
 		received.append(txt)
@@ -283,6 +302,14 @@ func _test_full_ui_lifecycle_and_orphans() -> bool:
 	lobby._on_host_pressed()
 	var net: CoupNetwork = _main_inst.get_node("CoupNetwork") as CoupNetwork
 	assert_true(net.is_host_node(), "hunt_lan_hosted")
+	net.add_bot(CoupTypes.BotPersonality.CAUTIOUS, "Bot Touch")
+	await process_frame
+	var found_small_rm: bool = false
+	for btn_n: Node in lobby.find_children("*", "Button", true, false):
+		var b: Button = btn_n as Button
+		if b.text == CoupLocale.t("remove") and b.size.y < 48.0:
+			found_small_rm = true
+	assert_true(not found_small_rm, "hunt_lan_remove_btn_min_48dp")
 	lobby._on_leave_room_pressed()
 	lobby._on_back_pressed()
 	for _i: int in range(16):
@@ -316,15 +343,40 @@ func _test_full_ui_lifecycle_and_orphans() -> bool:
 		assert_true(modals.visible, "hunt_modal_opens")
 		modals.hide_modal()
 
-		modals.show_settings_modal(true)
+		assert_true(tbl._settings_btn.custom_minimum_size.x >= 140.0, "hunt_settings_btn_wide_for_icon")
+		modals.show_settings_modal(false)
 		assert_true(modals.is_showing_settings(), "hunt_settings_modal_opens")
 		CoupLocale.set_locale("id")
+		modals.show_settings_modal(false)
+		assert_true(modals._cards_row.get_child_count() == 1, "hunt_settings_clears_previous_rows_immediately")
 		assert_true(tbl._exit_btn.text == "Keluar" and tbl._settings_btn.text == "Pengaturan", "hunt_live_id_translation")
+		# Ensure non-urgent state update does not dismiss open Settings modal
+		var mock_non_urgent: Dictionary = tbl._current_state.duplicate(true)
+		mock_non_urgent["phase"] = CoupTypes.Phase.ACTION
+		mock_non_urgent["current_player_id"] = "bot_2"
+		modals.sync_from_state(mock_non_urgent, "p1", {"p1": "BugHunter"})
+		assert_true(modals.is_showing_settings(), "hunt_settings_survives_bot_turn_sync")
 		CoupLocale.set_avatar_key("knight")
 		assert_true(CoupLocale.get_avatar_key() == "knight", "hunt_avatar_saved")
 		CoupLocale.set_locale("en")
 		CoupLocale.set_avatar_key("bard")
 		CoupLocale.set_player_name("Player")
+		modals.hide_modal()
+
+		# Regression check: Interrupt timer must reset when state_version changes from BLOCK -> BLOCK_CHALLENGE
+		var local_id_chk: String = net.get_local_player_id()
+		var st_blk: Dictionary = tbl._current_state.duplicate(true)
+		st_blk["state_version"] = 901
+		st_blk["phase"] = CoupTypes.Phase.BLOCK
+		st_blk["pending"] = {"actor_id": "bot_2", "action": CoupTypes.ActionType.FOREIGN_AID, "eligible_responders": [local_id_chk], "passed_ids": [], "block": {}}
+		tbl._render_state(st_blk)
+		tbl._interrupt_remaining = 3.5
+		var st_blk_ch: Dictionary = st_blk.duplicate(true)
+		st_blk_ch["state_version"] = 902
+		st_blk_ch["phase"] = CoupTypes.Phase.BLOCK_CHALLENGE
+		st_blk_ch["pending"] = {"actor_id": "bot_2", "action": CoupTypes.ActionType.FOREIGN_AID, "eligible_responders": [local_id_chk], "passed_ids": [], "block": {"blocker_id": "bot_3", "role": CoupTypes.Role.DUKE}}
+		tbl._render_state(st_blk_ch)
+		assert_true(tbl._interrupt_remaining > 11.5, "hunt_interrupt_timer_resets_on_new_phase_ver")
 		modals.hide_modal()
 
 		_main_inst._on_play_again()

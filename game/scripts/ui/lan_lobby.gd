@@ -76,10 +76,17 @@ func _ready() -> void:
 	_refresh_room_controls_state(false, false)
 	_rebuild_rooms_list()
 	_on_lobby_updated([])
+	CoupLocale.register_listener(_apply_locale_texts)
 	_host_btn.grab_focus()
 
 
+func _exit_tree() -> void:
+	CoupLocale.unregister_listener(_apply_locale_texts)
+
+
 func _apply_locale_texts() -> void:
+	if not is_inside_tree():
+		return
 	_back_btn.text = CoupLocale.t("back")
 	_title_lbl.text = CoupLocale.t("lan_title")
 	_host_btn.text = CoupLocale.t("host_room")
@@ -135,11 +142,11 @@ func setup(net: CoupNetwork, audio: AudioController, p_name: String, av_key: Str
 		_refresh_room_controls_state(true, _net.is_host_node())
 		_on_lobby_updated(_net.get_lobby_players())
 		if not _net.is_host_node():
-			_status_lbl.text = "Connected. Waiting for Host to start."
+			_status_lbl.text = CoupLocale.t("connected_wait")
 	elif not _discovery_started:
 		var err: int = _net.start_discovery_listener(CoupNetwork.DISCOVERY_PORT)
 		_discovery_started = (err == OK)
-		_status_lbl.text = "Searching local network..." if _discovery_started else "Auto-scan unavailable — enter IP manually."
+		_status_lbl.text = CoupLocale.t("searching_lan" if _discovery_started else "scan_unavail")
 
 
 func _build_add_bot_buttons() -> void:
@@ -161,9 +168,9 @@ func _build_add_bot_buttons() -> void:
 			_play_click()
 			if _net != null and _net.is_host_node():
 				_bot_cycle_idx += 1
-				var added: Dictionary = _net.add_bot(pers, "%s %d" % [CoupTypes.get_difficulty_label(pers), _bot_cycle_idx])
+				var added: Dictionary = _net.add_bot(pers, "%s %d" % [CoupLocale.difficulty_label(pers), _bot_cycle_idx])
 				if added.is_empty():
-					_status_lbl.text = "Room is full — max 6 players."
+					_status_lbl.text = CoupLocale.t("room_full")
 		)
 		_bot_bar.add_child(b)
 
@@ -175,12 +182,12 @@ func _on_host_pressed() -> void:
 	var rname: String = _room_name_input.text.strip_edges()
 	var err: int = _net.host_room(rname, _player_name, CoupNetwork.DEFAULT_PORT, _avatar_key)
 	if err != OK:
-		_status_lbl.text = "Could not host on port %d." % CoupNetwork.DEFAULT_PORT
+		_status_lbl.text = CoupLocale.t("host_port_fail", [CoupNetwork.DEFAULT_PORT])
 		return
 	var ips: PackedStringArray = _net.get_local_ips()
 	var ip_str: String = ", ".join(ips) if not ips.is_empty() else "127.0.0.1"
-	_host_info_lbl.text = "Room IP  •  %s:%d" % [ip_str, CoupNetwork.DEFAULT_PORT]
-	_status_lbl.text = "Room open. Add bots or wait for players."
+	_host_info_lbl.text = CoupLocale.t("room_ip_fmt", [ip_str, CoupNetwork.DEFAULT_PORT])
+	_status_lbl.text = CoupLocale.t("room_open")
 	_refresh_room_controls_state(true, true)
 
 
@@ -198,10 +205,10 @@ func _on_join_ip_pressed() -> void:
 func _join_target(ip_str: String, port_num: int) -> void:
 	if _net == null:
 		return
-	_status_lbl.text = "Connecting to %s:%d..." % [ip_str, port_num]
+	_status_lbl.text = CoupLocale.t("connecting_to", [ip_str, port_num])
 	var err: int = _net.join_room(ip_str, port_num, _player_name, "", _avatar_key)
 	if err != OK:
-		_status_lbl.text = "Failed connecting to %s:%d" % [ip_str, port_num]
+		_status_lbl.text = CoupLocale.t("failed_connect", [ip_str, port_num])
 
 
 func _on_room_discovered(room_info: Dictionary) -> void:
@@ -255,7 +262,7 @@ func _on_connected_to_room(_local_id: String, _tok: String) -> void:
 	var is_host: bool = _net != null and _net.is_host_node()
 	_refresh_room_controls_state(true, is_host)
 	if not is_host:
-		_status_lbl.text = "Connected! Waiting for Host to start match..."
+		_status_lbl.text = CoupLocale.t("connected_wait")
 
 
 func _on_lobby_updated(players: Array[Dictionary]) -> void:
@@ -296,9 +303,9 @@ func _on_lobby_updated(players: Array[Dictionary]) -> void:
 
 		if is_host and is_bot:
 			var rm_btn: Button = Button.new()
-			rm_btn.text = "Remove"
-			rm_btn.custom_minimum_size = Vector2(74.0, 32.0)
-			MedievalTheme.style_button(rm_btn, "crimson", 13)
+			rm_btn.text = CoupLocale.t("remove")
+			rm_btn.custom_minimum_size = Vector2(96.0, 48.0)
+			MedievalTheme.style_button(rm_btn, "crimson", 14)
 			var pid: String = str(p.get("id", ""))
 			rm_btn.pressed.connect(func() -> void:
 				_play_click()
@@ -326,7 +333,7 @@ func _on_leave_room_pressed() -> void:
 		_net.stop_network()
 		_discovery_started = (_net.start_discovery_listener(CoupNetwork.DISCOVERY_PORT) == OK)
 	_host_info_lbl.text = ""
-	_status_lbl.text = "Left table."
+	_status_lbl.text = CoupLocale.t("left_room")
 	_refresh_room_controls_state(false, false)
 	_rebuild_rooms_list()
 	_host_btn.grab_focus()
@@ -348,7 +355,7 @@ func _on_connection_failed(reason: String) -> void:
 
 
 func _on_host_disconnected() -> void:
-	_status_lbl.text = "Host disconnected from LAN room."
+	_status_lbl.text = CoupLocale.t("host_left")
 	_refresh_room_controls_state(false, false)
 	_rebuild_rooms_list()
 	_on_lobby_updated([])

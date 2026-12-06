@@ -411,6 +411,7 @@ func add_bot(personality: int = _CT.BotPersonality.ANALYTICAL, bot_name: String 
 	var entry: Dictionary = {
 		"id": bot_id,
 		"name": resolved_name,
+		"avatar_key": "bard",
 		"seat_index": _lobby_players.size(),
 		"is_bot": true,
 		"bot_personality": personality,
@@ -1134,13 +1135,21 @@ func host_offline_solo(host_name: String, avatar_key: String = "bard") -> void:
 	connected_to_room.emit(_local_player_id, _local_session_token)
 
 
+func update_local_profile(player_name: String, avatar_key: String) -> void:
+	_local_name = _sanitize_name(player_name, _local_name if not _local_name.is_empty() else "Player")
+	_local_avatar_key = avatar_key if not avatar_key.is_empty() else "bard"
+	if _is_host:
+		_host_name = _local_name
+		for p: Dictionary in _lobby_players:
+			if str(p.get("id", "")) == _local_player_id and not bool(p.get("is_bot", false)):
+				p["name"] = _local_name
+				p["avatar_key"] = _local_avatar_key
+				break
+		_broadcast_lobby()
+
+
 static func _sanitize_name(raw_name: String, fallback: String) -> String:
-	var clean: String = raw_name.strip_edges()
-	if clean.is_empty():
-		return fallback
-	if clean.length() > MAX_PLAYER_NAME_LEN:
-		return clean.substr(0, MAX_PLAYER_NAME_LEN)
-	return clean
+	return CoupLocale.sanitize_display_name(raw_name, fallback, MAX_PLAYER_NAME_LEN)
 
 
 func get_local_state() -> Dictionary:

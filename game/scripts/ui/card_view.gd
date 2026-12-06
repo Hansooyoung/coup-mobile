@@ -77,6 +77,11 @@ func set_selectable(enabled: bool, selected: bool = false) -> void:
 		scale = Vector2.ONE
 
 
+func focus_card() -> void:
+	if _hit_btn != null and not _hit_btn.disabled and _hit_btn.is_inside_tree():
+		_hit_btn.grab_focus()
+
+
 func play_deal_in(from_global_pos: Vector2, delay_sec: float = 0.0) -> void:
 	_deal_serial += 1
 	var my_serial: int = _deal_serial

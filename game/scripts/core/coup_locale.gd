@@ -54,6 +54,7 @@ const STRINGS: Dictionary = {
 		"av_merchant": "Merchant",
 		"av_alchemist": "Alchemist",
 		"back": "Back",
+		"remove": "Remove",
 		"lan_title": "LAN Multiplayer",
 		"create_room": "Create Room",
 		"room_default": "My Game Room",
@@ -72,6 +73,13 @@ const STRINGS: Dictionary = {
 		"scan_unavail": "Auto-scan unavailable — enter IP manually.",
 		"room_open": "Room open. Add bots or wait for players.",
 		"room_full": "Room is full — max 6 players.",
+		"connected_wait": "Connected! Waiting for Host to start match...",
+		"connecting_to": "Connecting to %s:%d...",
+		"failed_connect": "Failed connecting to %s:%d",
+		"host_port_fail": "Could not host on port %d.",
+		"room_ip_fmt": "Room IP  •  %s:%d",
+		"left_room": "Left table.",
+		"host_left": "Host disconnected from LAN room.",
 		"bot_add_easy": "+ Easy Bot",
 		"bot_add_normal": "+ Normal Bot",
 		"bot_add_hard": "+ Hard Bot",
@@ -108,6 +116,7 @@ const STRINGS: Dictionary = {
 		"claim_history": "Claim History",
 		"dead_cards_prefix": "Dead Cards: ",
 		"dead_none": "None yet",
+		"dead_tag": "3/3 dead!",
 		"no_claims": "No claims logged yet.",
 		"act_income": "Income (+1)",
 		"act_foreign_aid": "Foreign Aid (+2)",
@@ -147,6 +156,26 @@ const STRINGS: Dictionary = {
 		"loading_match": "Loading Match",
 		"loading_shuffle": "Shuffling deck and seating players...",
 		"loading_tip": "Click the center card to preview another role",
+		"role_tip_duke": "Take 3 coins with Tax and block anyone claiming Foreign Aid.",
+		"role_tip_assassin": "Pay 3 coins to force an opponent to lose an influence card.",
+		"role_tip_captain": "Steal up to 2 coins from an opponent and block Steal.",
+		"role_tip_ambassador": "Draw 2 cards, keep the best hand, and block Steal.",
+		"role_tip_contessa": "Block an Assassin targeting you. Bluff wisely at 1 card left.",
+		"callout_income": "Income (+1)",
+		"callout_aid": "Foreign Aid (+2)",
+		"callout_tax": "Tax (+3)  •  Duke",
+		"callout_steal": "Steal (+2)",
+		"callout_exchange": "Exchange  •  Ambassador",
+		"callout_coup": "Coup!",
+		"bluff_caught_hdr": "BLUFF CAUGHT!",
+		"claim_proven_hdr": "CLAIM PROVEN!",
+		"spot_caught": "%s caught %s bluffing %s",
+		"spot_proven": "%s reveals %s — challenge failed",
+		"spot_lose_one": "%s loses 1 influence",
+		"spot_block_holds": "%s loses 1 influence • Block holds",
+		"spot_reshuffle": "%s loses 1 influence • %s reshuffles a new card",
+		"badge_block": "Block! (%s)",
+		"badge_assassin": "Assassin Claim!",
 		"role_act_duke": "Take 3 coins",
 		"role_act_assassin": "Pay 3 coins to burn an enemy card",
 		"role_act_captain": "Steal 2 coins from an enemy",
@@ -207,6 +236,7 @@ const STRINGS: Dictionary = {
 		"av_merchant": "Saudagar",
 		"av_alchemist": "Alkemis",
 		"back": "Kembali",
+		"remove": "Hapus",
 		"lan_title": "Multiplayer LAN",
 		"create_room": "Buat Room",
 		"room_default": "Meja Permainanku",
@@ -225,6 +255,13 @@ const STRINGS: Dictionary = {
 		"scan_unavail": "Pindai otomatis gagal — masukkan IP manual.",
 		"room_open": "Room terbuka. Tambah bot atau tunggu pemain.",
 		"room_full": "Room penuh — maksimal 6 pemain.",
+		"connected_wait": "Terhubung! Menunggu Host memulai match...",
+		"connecting_to": "Menghubungkan ke %s:%d...",
+		"failed_connect": "Gagal terhubung ke %s:%d",
+		"host_port_fail": "Gagal membuat room di port %d.",
+		"room_ip_fmt": "IP Room  •  %s:%d",
+		"left_room": "Keluar dari meja.",
+		"host_left": "Host terputus dari room LAN.",
 		"bot_add_easy": "+ Bot Mudah",
 		"bot_add_normal": "+ Bot Normal",
 		"bot_add_hard": "+ Bot Sulit",
@@ -261,6 +298,7 @@ const STRINGS: Dictionary = {
 		"claim_history": "Riwayat Klaim",
 		"dead_cards_prefix": "Kartu Mati: ",
 		"dead_none": "Belum ada",
+		"dead_tag": "3/3 mati!",
 		"no_claims": "Belum ada klaim tercatat.",
 		"act_income": "Income (+1)",
 		"act_foreign_aid": "Bantuan (+2)",
@@ -300,6 +338,26 @@ const STRINGS: Dictionary = {
 		"loading_match": "Memuat Match",
 		"loading_shuffle": "Mengocok dek dan menyiapkan kursi...",
 		"loading_tip": "Klik kartu tengah untuk lihat peran lain",
+		"role_tip_duke": "Ambil 3 koin lewat Pajak dan blokir siapa pun yang minta Bantuan Asing.",
+		"role_tip_assassin": "Bayar 3 koin untuk memaksa lawan membuka 1 kartu pengaruh.",
+		"role_tip_captain": "Curi hingga 2 koin dari satu lawan dan blokir Pencurian.",
+		"role_tip_ambassador": "Ambil 2 kartu, pertahankan yang terbaik, dan blokir Pencurian.",
+		"role_tip_contessa": "Blokir Assassin yang menargetkanmu. Gertak bijak saat sisa 1 kartu.",
+		"callout_income": "Income (+1)",
+		"callout_aid": "Bantuan (+2)",
+		"callout_tax": "Pajak (+3)  •  Duke",
+		"callout_steal": "Curi (+2)",
+		"callout_exchange": "Tukar  •  Ambassador",
+		"callout_coup": "Kudeta!",
+		"bluff_caught_hdr": "GERTAKAN KETAHUAN!",
+		"claim_proven_hdr": "KLAIM TERBUKTI!",
+		"spot_caught": "%s memergoki %s menggertak %s",
+		"spot_proven": "%s membuka %s — tantangan gagal",
+		"spot_lose_one": "%s kehilangan 1 kartu",
+		"spot_block_holds": "%s kehilangan 1 kartu • Blok berhasil",
+		"spot_reshuffle": "%s kehilangan 1 kartu • %s mengocok kartu baru",
+		"badge_block": "Blok! (%s)",
+		"badge_assassin": "Klaim Assassin!",
 		"role_act_duke": "Ambil 3 koin",
 		"role_act_assassin": "Bayar 3 koin untuk bunuh 1 kartu lawan",
 		"role_act_captain": "Curi 2 koin dari satu lawan",
@@ -395,14 +453,21 @@ static func get_player_name() -> String:
 
 static func set_player_name(raw_name: String) -> void:
 	ensure_loaded()
-	var clean: String = raw_name.replace("\r", "").replace("\n", "").strip_edges().substr(0, 16)
-	if clean.is_empty():
-		clean = "Player"
+	var clean: String = sanitize_display_name(raw_name, "Player", 16)
 	if _player_name == clean:
 		return
 	_player_name = clean
 	save_settings()
 	_notify_listeners()
+
+
+static func sanitize_display_name(raw_name: String, fallback: String = "Player", max_len: int = 16) -> String:
+	var clean: String = raw_name.replace("\r", "").replace("\n", "").replace("\t", " ").strip_edges()
+	if clean.is_empty():
+		return fallback
+	if clean.length() > max_len:
+		return clean.substr(0, max_len)
+	return clean
 
 
 static func get_avatar_key() -> String:
@@ -521,3 +586,101 @@ static func role_counter(role_id: int) -> String:
 			return t("role_blk_contessa")
 		_:
 			return ""
+
+
+static func format_log_summary(entry: Dictionary, name_lookup: Dictionary) -> String:
+	if get_locale() == "en":
+		return str(entry.get("summary", entry.get("text", "")))
+	var actor_id: String = str(entry.get("actor_id", ""))
+	var target_id: String = str(entry.get("target_id", ""))
+	var actor_n: String = str(name_lookup.get(actor_id, actor_id))
+	var target_n: String = str(name_lookup.get(target_id, target_id))
+	var etype: String = str(entry.get("type", "action"))
+	match etype:
+		"forfeit":
+			return "%s menyerah" % actor_n
+		"lose_card":
+			var lost_r: int = int(entry.get("role", CoupTypes.ROLE_HIDDEN))
+			return "%s kehilangan %s" % [actor_n, CoupTypes.get_role_name(lost_r)]
+		"block":
+			var blk_r: int = int(entry.get("claimed_role", CoupTypes.ROLE_HIDDEN))
+			var act: int = int(entry.get("action", -1))
+			if bool(entry.get("bluff_caught", false)):
+				return "%s ketahuan menggertak blok %s" % [actor_n, CoupTypes.get_role_name(blk_r)]
+			if bool(entry.get("challenged", false)) and bool(entry.get("challenge_failed", false)):
+				return "%s membuktikan blok %s" % [actor_n, CoupTypes.get_role_name(blk_r)]
+			return "%s blok %s pakai %s" % [actor_n, action_name(act), CoupTypes.get_role_name(blk_r)]
+		_:
+			var act: int = int(entry.get("action", -1))
+			var role: int = int(entry.get("claimed_role", CoupTypes.ROLE_HIDDEN))
+			if bool(entry.get("bluff_caught", false)):
+				return "%s ketahuan menggertak %s" % [actor_n, CoupTypes.get_role_name(role)]
+			if bool(entry.get("challenged", false)) and bool(entry.get("challenge_failed", false)):
+				return "%s membuktikan %s" % [actor_n, CoupTypes.get_role_name(role)]
+			if act == CoupTypes.ActionType.INCOME:
+				return "%s ambil Income, +1 koin" % actor_n
+			if act == CoupTypes.ActionType.FOREIGN_AID:
+				return "%s minta Bantuan Asing" % actor_n
+			if act == CoupTypes.ActionType.COUP:
+				return "%s melancarkan Kudeta ke %s" % [actor_n, target_n]
+			if role != CoupTypes.ROLE_HIDDEN:
+				var line: String = "%s klaim %s untuk %s" % [actor_n, CoupTypes.get_role_name(role), action_name(act)]
+				if not target_n.is_empty():
+					line += " ke %s" % target_n
+				return line
+			return str(entry.get("summary", entry.get("text", "")))
+
+
+static func format_toast_event(ev: Dictionary, name_lookup: Dictionary) -> String:
+	if get_locale() == "en":
+		return str(ev.get("text", ""))
+	var reason: String = str(ev.get("reason", ""))
+	var actor_id: String = str(ev.get("actor_id", ""))
+	var target_id: String = str(ev.get("target_id", ""))
+	var actor_n: String = str(name_lookup.get(actor_id, actor_id))
+	var target_n: String = str(name_lookup.get(target_id, target_id))
+	match reason:
+		"game_start":
+			return t("match_started")
+		"income":
+			return "%s ambil Income, +1 koin" % actor_n
+		"foreign_aid_declared":
+			return "%s minta Bantuan Asing" % actor_n
+		"foreign_aid":
+			return "%s dapat Bantuan Asing, +2 koin" % actor_n
+		"tax":
+			return "%s ambil Pajak, +3 koin" % actor_n
+		"coup":
+			return "%s lancarkan Kudeta ke %s!" % [actor_n, target_n]
+		"claim_declared":
+			return "%s klaim peran ke %s" % [actor_n, target_n] if not target_n.is_empty() else "%s klaim peran!" % actor_n
+		"block_declared":
+			return "%s menyatakan Blok!" % actor_n
+		"block_proven":
+			return "%s buktikan kartu! Blok berhasil" % actor_n
+		"coins_lost_blocked":
+			return "Pembunuhan diblok oleh %s — 3 koin hangus" % target_n
+		"action_blocked":
+			return "Aksi diblok oleh %s" % actor_n
+		"challenge_failed":
+			return "%s buktikan kartu! %s buang 1 kartu" % [actor_n, target_n]
+		"assassinate_refund":
+			return "%s ketahuan menggertak Assassin — 3 koin dikembalikan" % actor_n
+		"bluff_caught":
+			return "%s memergoki gertakan %s!" % [actor_n, target_n]
+		"block_bluff_caught":
+			return "%s memergoki gertakan blok %s!" % [actor_n, target_n]
+		"exchange_done":
+			return "%s selesai menukar kartu" % actor_n
+		"steal":
+			return "%s mencuri koin dari %s" % [actor_n, target_n]
+		"double_loss":
+			return "%s tereliminasi ganda oleh Assassin!" % actor_n
+		"eliminated":
+			return "%s tereliminasi!" % actor_n
+		"forfeit":
+			return "%s terputus dan dinyatakan kalah!" % actor_n
+		"game_over":
+			return "%s memenangkan meja!" % actor_n
+		_:
+			return str(ev.get("text", ""))

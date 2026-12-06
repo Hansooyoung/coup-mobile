@@ -8,11 +8,16 @@ static func attach_safe_area(margin: MarginContainer, base_left: int, base_top: 
 	if margin == null:
 		return
 	var apply_fn: Callable = func() -> void:
-		apply_safe_area_margins(margin, base_left, base_top, base_right, base_bottom)
+		if is_instance_valid(margin):
+			apply_safe_area_margins(margin, base_left, base_top, base_right, base_bottom)
 	apply_fn.call()
 	var vp: Viewport = margin.get_viewport()
-	if vp != null and not vp.size_changed.is_connected(apply_fn):
+	if vp != null:
 		vp.size_changed.connect(apply_fn)
+		margin.tree_exiting.connect(func() -> void:
+			if is_instance_valid(vp) and vp.size_changed.is_connected(apply_fn):
+				vp.size_changed.disconnect(apply_fn)
+		, Object.CONNECT_ONE_SHOT)
 
 
 static func apply_safe_area_margins(margin: MarginContainer, base_left: int, base_top: int, base_right: int, base_bottom: int) -> void:

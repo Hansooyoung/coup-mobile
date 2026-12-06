@@ -39,10 +39,7 @@ func _initialize() -> void:
 func _process(delta: float) -> bool:
 	if _finished:
 		return _finished
-	if _live_stage == 2:
-		_finish_suite()
-		return true
-	if _live_main == null:
+	if _live_main == null and _live_stage != 2:
 		return false
 	_live_elapsed += delta
 
@@ -111,7 +108,7 @@ func _process(delta: float) -> bool:
 	elif _live_stage == 3:
 		return false
 	elif _live_stage == 2:
-		if _live_elapsed < 0.15:
+		if _live_elapsed < 0.25:
 			return false
 		_finish_suite()
 		return true

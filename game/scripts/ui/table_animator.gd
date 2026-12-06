@@ -7,6 +7,7 @@ var _beam_active: bool = false
 var _beam_from: Vector2 = Vector2.ZERO
 var _beam_to: Vector2 = Vector2.ZERO
 var _beam_phase: float = 0.0
+var _beam_serial: int = 0
 
 var _toast_queue: Array[Dictionary] = []
 var _toast_busy: bool = false
@@ -51,6 +52,7 @@ func _draw() -> void:
 
 
 func set_target_beam(from_global: Vector2, to_global: Vector2, active: bool) -> void:
+	_beam_serial += 1
 	_beam_active = active
 	_beam_from = from_global
 	_beam_to = to_global
@@ -81,6 +83,8 @@ func spawn_coin_flight(from_global: Vector2, to_global: Vector2, visual_count: i
 			tw.tween_interval(delay)
 		tw.tween_method(
 			func(t_val: float) -> void:
+				if not is_instance_valid(sprite):
+					return
 				var p0: Vector2 = from_global.lerp(ctrl, t_val)
 				var p1: Vector2 = ctrl.lerp(to_global, t_val)
 				sprite.global_position = p0.lerp(p1, t_val) - Vector2(14.0, 14.0)
@@ -273,23 +277,26 @@ func _make_fx_sprite(tex: Texture2D, sz: Vector2, center_global: Vector2) -> Tex
 
 func play_action_declaration(from_pos: Vector2, to_pos: Vector2, action: int, role: int, actor_name: String = "", target_name: String = "") -> void:
 	var icon_tex: Texture2D = MedievalTheme.get_medal_texture(role) if role >= 0 else MedievalTheme.get_action_icon(action)
-	var action_title: String = CoupTypes.get_action_name(action)
+	var action_title: String = CoupLocale.action_name(action)
 	var callout_line: String = action_title
 	match action:
 		CoupTypes.ActionType.INCOME:
-			callout_line = "Income (+1)"
+			callout_line = CoupLocale.t("callout_income")
 		CoupTypes.ActionType.FOREIGN_AID:
-			callout_line = "Foreign Aid (+2)"
+			callout_line = CoupLocale.t("callout_aid")
 		CoupTypes.ActionType.TAX:
-			callout_line = "Tax (+3)  •  Duke"
+			callout_line = CoupLocale.t("callout_tax")
 		CoupTypes.ActionType.STEAL:
-			callout_line = "Steal (+2) -> %s" % target_name if not target_name.is_empty() else "Steal (+2)"
+			var s_lbl: String = CoupLocale.t("callout_steal")
+			callout_line = "%s -> %s" % [s_lbl, target_name] if not target_name.is_empty() else s_lbl
 		CoupTypes.ActionType.ASSASSINATE:
-			callout_line = "Assassinate -> %s" % target_name if not target_name.is_empty() else "Assassinate"
+			var a_lbl: String = CoupLocale.action_name(action)
+			callout_line = "%s -> %s" % [a_lbl, target_name] if not target_name.is_empty() else a_lbl
 		CoupTypes.ActionType.EXCHANGE:
-			callout_line = "Exchange  •  Ambassador"
+			callout_line = CoupLocale.t("callout_exchange")
 		CoupTypes.ActionType.COUP:
-			callout_line = "Coup! -> %s" % target_name if not target_name.is_empty() else "Coup!"
+			var c_lbl: String = CoupLocale.t("callout_coup")
+			callout_line = "%s -> %s" % [c_lbl, target_name] if not target_name.is_empty() else c_lbl
 
 	var pill: PanelContainer = PanelContainer.new()
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -352,8 +359,10 @@ func play_action_declaration(from_pos: Vector2, to_pos: Vector2, action: int, ro
 
 	if to_pos != Vector2.ZERO and from_pos.distance_to(to_pos) > 20.0:
 		set_target_beam(from_pos, to_pos, true)
+		var captured_serial: int = _beam_serial
 		get_tree().create_timer(0.85).timeout.connect(func() -> void:
-			set_target_beam(Vector2.ZERO, Vector2.ZERO, false)
+			if is_inside_tree() and _beam_serial == captured_serial:
+				set_target_beam(Vector2.ZERO, Vector2.ZERO, false)
 		)
 
 
@@ -452,6 +461,8 @@ func play_card_flight(from_global: Vector2, to_global: Vector2, card_count: int 
 			tw.tween_interval(float(i) * 0.08)
 		tw.tween_method(
 			func(t_val: float) -> void:
+				if not is_instance_valid(card_rect):
+					return
 				var p0: Vector2 = from_global.lerp(ctrl, t_val)
 				var p1: Vector2 = ctrl.lerp(to_global, t_val)
 				card_rect.global_position = p0.lerp(p1, t_val) - Vector2(22.0, 31.0)
@@ -507,25 +518,25 @@ func play_challenge_spotlight(challenger_name: String, accused_name: String, rol
 
 	var role_name: String = CoupTypes.get_role_name(role)
 	var head: Label = Label.new()
-	head.text = "BLUFF CAUGHT!" if bluff_caught else "CLAIM PROVEN!"
+	head.text = CoupLocale.t("bluff_caught_hdr" if bluff_caught else "claim_proven_hdr")
 	MedievalTheme.style_label(head, 20, MedievalTheme.COL_CRIMSON if bluff_caught else MedievalTheme.COL_GOLD, MedievalTheme.FONT_UI_BOLD_PATH)
 	txt_col.add_child(head)
 
 	var body: Label = Label.new()
 	if bluff_caught:
-		body.text = "%s caught %s bluffing %s" % [challenger_name, accused_name, role_name]
+		body.text = CoupLocale.t("spot_caught", [challenger_name, accused_name, role_name])
 	else:
-		body.text = "%s reveals %s — challenge failed" % [accused_name, role_name]
+		body.text = CoupLocale.t("spot_proven", [accused_name, role_name])
 	MedievalTheme.style_label(body, 15, MedievalTheme.COL_INK, MedievalTheme.FONT_UI_BOLD_PATH)
 	txt_col.add_child(body)
 
 	var sub: Label = Label.new()
 	if bluff_caught:
-		sub.text = "%s loses 1 influence" % accused_name
+		sub.text = CoupLocale.t("spot_lose_one", [accused_name])
 	elif is_block_challenge:
-		sub.text = "%s loses 1 influence • Block holds" % challenger_name
+		sub.text = CoupLocale.t("spot_block_holds", [challenger_name])
 	else:
-		sub.text = "%s loses 1 influence • %s reshuffles a new card" % [challenger_name, accused_name]
+		sub.text = CoupLocale.t("spot_reshuffle", [challenger_name, accused_name])
 	MedievalTheme.style_label(sub, 14, MedievalTheme.COL_INK_SOFT, MedievalTheme.FONT_UI_MED_PATH)
 	txt_col.add_child(sub)
 

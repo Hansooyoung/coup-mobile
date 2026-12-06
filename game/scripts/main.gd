@@ -133,6 +133,7 @@ func _on_play_again() -> void:
 	if _in_solo_mode:
 		_launch_solo_match()
 	elif _network.is_host_node():
+		_network.update_local_profile(_cached_name, _cached_avatar)
 		var res: Dictionary = _network.start_match()
 		if bool(res.get("ok", false)):
 			_open_game_table(true)

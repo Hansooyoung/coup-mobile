@@ -19,11 +19,11 @@ const WARMUP_PATHS: Array[String] = [
 ]
 
 const SPOTLIGHT_ROLES: Array[Array] = [
-	[CoupTypes.Role.DUKE, "Duke", "Take 3 coins with Tax and block anyone claiming Foreign Aid."],
-	[CoupTypes.Role.ASSASSIN, "Assassin", "Pay 3 coins to force an opponent to lose an influence card."],
-	[CoupTypes.Role.CAPTAIN, "Captain", "Steal up to 2 coins from an opponent and block Steal."],
-	[CoupTypes.Role.AMBASSADOR, "Ambassador", "Draw 2 cards, keep the best hand, and block Steal."],
-	[CoupTypes.Role.CONTESSA, "Contessa", "Block an Assassin targeting you. Bluff wisely at 1 card left."],
+	[CoupTypes.Role.DUKE, "Duke", "role_tip_duke"],
+	[CoupTypes.Role.ASSASSIN, "Assassin", "role_tip_assassin"],
+	[CoupTypes.Role.CAPTAIN, "Captain", "role_tip_captain"],
+	[CoupTypes.Role.AMBASSADOR, "Ambassador", "role_tip_ambassador"],
+	[CoupTypes.Role.CONTESSA, "Contessa", "role_tip_contessa"],
 ]
 
 var _wordmark: TextureRect
@@ -285,7 +285,7 @@ func _apply_spotlight_role(idx: int) -> void:
 	var row: Array = SPOTLIGHT_ROLES[idx]
 	_center_card.texture = MedievalTheme.get_card_texture(int(row[0]), true)
 	_role_title.text = str(row[1])
-	_tip_lbl.text = str(row[2])
+	_tip_lbl.text = CoupLocale.t(str(row[2]))
 
 
 func _update_progress(pct: float) -> void:

@@ -90,6 +90,7 @@ var _bot_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 var _interrupt_remaining: float = 0.0
 var _interrupt_active: bool = false
+var _interrupt_started_ver: int = -1
 var _interrupt_auto_passed_ver: int = -1
 var _action_timer_active: bool = false
 var _action_remaining: float = 0.0
@@ -136,7 +137,7 @@ func _ready() -> void:
 	MedievalTheme.style_label(_deck_lbl, 13, Color("#A8B2C1"), MedievalTheme.FONT_UI_BOLD_PATH)
 	MedievalTheme.style_label(_hand_title_lbl, 13, Color("#A8B2C1"), MedievalTheme.FONT_UI_BOLD_PATH)
 	MedievalTheme.style_label(_turn_badge, 15, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
-	MedievalTheme.style_label(_target_hint_lbl, 16, MedievalTheme.COL_CRIMSON, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(_target_hint_lbl, 16, MedievalTheme.COL_GOLD, MedievalTheme.FONT_UI_BOLD_PATH, 2)
 
 	_local_stats_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 18.0, 14.0))
 	_actions_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 22.0, 16.0))
@@ -294,6 +295,7 @@ func bind_services(net: CoupNetwork, audio: AudioController, modals: ModalsContr
 		_modals.block_chosen.connect(_on_modal_block)
 		_modals.lose_card_chosen.connect(_on_modal_lose_card)
 		_modals.exchange_chosen.connect(_on_modal_exchange)
+		_modals.settings_closed.connect(_on_modals_settings_closed)
 
 	_reset_match_visuals()
 	var init_state: Dictionary = _net.get_local_state()
@@ -307,6 +309,7 @@ func _reset_match_visuals() -> void:
 	_last_banner_text = ""
 	_last_local_cards_sig = ""
 	_interrupt_active = false
+	_interrupt_started_ver = -1
 	_action_timer_active = false
 	_last_turn_chime_ver = -1
 	_last_warn_tick_sec = -1
@@ -515,7 +518,7 @@ func _render_state(state: Dictionary) -> void:
 
 	_update_banner_and_timer(state, local_id, name_lookup)
 	_update_action_buttons(state, local_player, cur_pid == local_id)
-	_update_chronicle(state)
+	_update_chronicle(state, name_lookup)
 	_update_claim_ledger(state, name_lookup)
 
 	if _modals != null:
@@ -655,10 +658,12 @@ func _update_banner_and_timer(state: Dictionary, local_id: String, name_lookup: 
 	var needs_my_response: bool = in_interrupt and (local_id in eligible) and not (local_id in passed)
 
 	var my_action_turn: bool = (phase == CoupTypes.Phase.ACTION and cur_pid == local_id)
+	var cur_ver: int = int(state.get("state_version", -1))
 	if needs_my_response:
 		_action_timer_active = false
 		_action_timer_bar.visible = false
-		if not _interrupt_active:
+		if not _interrupt_active or _interrupt_started_ver != cur_ver:
+			_interrupt_started_ver = cur_ver
 			_interrupt_active = true
 			_interrupt_remaining = INTERRUPT_TIMEOUT_SEC
 		_timer_bar.max_value = INTERRUPT_TIMEOUT_SEC
@@ -667,8 +672,8 @@ func _update_banner_and_timer(state: Dictionary, local_id: String, name_lookup: 
 		_turn_timer_lbl.visible = true
 	elif my_action_turn:
 		_interrupt_active = false
+		_interrupt_started_ver = -1
 		_timer_bar.visible = false
-		var cur_ver: int = int(state.get("state_version", -1))
 		if _last_turn_chime_ver != cur_ver:
 			_last_turn_chime_ver = cur_ver
 			if _audio != null:
@@ -683,6 +688,7 @@ func _update_banner_and_timer(state: Dictionary, local_id: String, name_lookup: 
 		_turn_timer_lbl.visible = true
 	else:
 		_interrupt_active = false
+		_interrupt_started_ver = -1
 		_action_timer_active = false
 		_action_started_ver = -1
 		_timer_bar.visible = false
@@ -717,15 +723,15 @@ func _update_action_buttons(state: Dictionary, lp: Dictionary, is_my_turn: bool)
 	_cancel_target_btn.visible = (_pending_target_action >= 0)
 
 
-func _update_chronicle(state: Dictionary) -> void:
+func _update_chronicle(state: Dictionary, name_lookup: Dictionary = {}) -> void:
 	var log_arr: Array = state.get("action_log", []) as Array
 	if log_arr.is_empty():
-		_chronicle_lbl.text = "Match started"
+		_chronicle_lbl.text = CoupLocale.t("match_started")
 		return
 	var last_entry: Dictionary = log_arr[log_arr.size() - 1] as Dictionary
-	var summary: String = str(last_entry.get("summary", last_entry.get("text", "")))
+	var summary: String = CoupLocale.format_log_summary(last_entry, name_lookup)
 	if summary.is_empty():
-		summary = "Turn %d" % int(state.get("turn_number", 0))
+		summary = CoupLocale.t("turn_n", [int(state.get("turn_number", 0))])
 	_chronicle_lbl.text = summary
 
 
@@ -757,6 +763,7 @@ func _on_seat_targeted(target_id: String) -> void:
 func _on_modal_pass() -> void:
 	_play_click()
 	_interrupt_active = false
+	_interrupt_started_ver = -1
 	if _net != null:
 		_net.send_pass_reaction()
 
@@ -764,6 +771,7 @@ func _on_modal_pass() -> void:
 func _on_modal_challenge() -> void:
 	_play_click()
 	_interrupt_active = false
+	_interrupt_started_ver = -1
 	if _net != null:
 		_net.send_challenge()
 
@@ -771,8 +779,21 @@ func _on_modal_challenge() -> void:
 func _on_modal_block(role: int) -> void:
 	_play_click()
 	_interrupt_active = false
+	_interrupt_started_ver = -1
 	if _net != null:
 		_net.send_block(role)
+
+
+func _on_modals_settings_closed() -> void:
+	if _modals == null or _current_state.is_empty():
+		return
+	var local_id: String = _net.get_local_player_id() if _net != null else "p1"
+	var name_lookup: Dictionary = {}
+	for pv: Variant in (_current_state.get("players", []) as Array):
+		if pv is Dictionary:
+			var pd: Dictionary = pv as Dictionary
+			name_lookup[str(pd.get("id", ""))] = str(pd.get("name", "Player"))
+	_modals.sync_from_state(_current_state, local_id, name_lookup)
 
 
 func _on_modal_lose_card(card_index: int) -> void:
@@ -794,7 +815,7 @@ func _on_action_rejected(reason: String) -> void:
 
 
 func _on_host_disconnected() -> void:
-	_animator.push_toast("Host disconnected from LAN room.", "warn")
+	_animator.push_toast(CoupLocale.t("host_left"), "warn")
 
 
 func _dispatch_state_events(state: Dictionary) -> void:
@@ -859,7 +880,7 @@ func _dispatch_state_events(state: Dictionary) -> void:
 				var blocker_id: String = str(ev.get("blocker_id", ""))
 				var b_role: int = int(ev.get("role", -1))
 				_animator.play_block_shield(_player_center_pos(blocker_id))
-				_animator.play_seat_badge(_player_center_pos(blocker_id), "Block! (%s)" % CoupTypes.get_role_name(b_role), "crimson")
+				_animator.play_seat_badge(_player_center_pos(blocker_id), CoupLocale.t("badge_block", [CoupTypes.get_role_name(b_role)]), "crimson")
 				UiLayoutHelper.haptic_ms(26)
 				if _audio != null:
 					_audio.play_sfx("shield_block")
@@ -898,7 +919,7 @@ func _dispatch_state_events(state: Dictionary) -> void:
 				elif anim_name == "pass_reaction":
 					var pr_actor: String = str(ev.get("actor_id", ""))
 					if not pr_actor.is_empty() and pr_actor != local_id:
-						_animator.play_seat_badge(_player_center_pos(pr_actor), "Allow", "slate")
+						_animator.play_seat_badge(_player_center_pos(pr_actor), CoupLocale.t("allow"), "slate")
 				elif anim_name == "coup_stamp":
 					var cp_target: String = str(ev.get("target_id", ""))
 					if not cp_target.is_empty():
@@ -909,7 +930,7 @@ func _dispatch_state_events(state: Dictionary) -> void:
 				elif anim_name == "assassinate_declare":
 					var ad_actor: String = str(ev.get("actor_id", ""))
 					var ad_target: String = str(ev.get("target_id", ""))
-					_animator.play_seat_badge(_player_center_pos(ad_actor), "Assassin Claim!", "crimson")
+					_animator.play_seat_badge(_player_center_pos(ad_actor), CoupLocale.t("badge_assassin"), "crimson")
 					if not ad_target.is_empty():
 						_animator.set_target_beam(_player_center_pos(ad_actor), _player_center_pos(ad_target), true)
 				elif anim_name == "assassinate_strike":
@@ -948,7 +969,7 @@ func _dispatch_state_events(state: Dictionary) -> void:
 					if _audio != null:
 						_audio.play_sfx("eliminated", true)
 			"toast":
-				var txt: String = str(ev.get("text", ""))
+				var txt: String = CoupLocale.format_toast_event(ev, names_map)
 				var reason: String = str(ev.get("reason", ""))
 				var tone: String = "info"
 				if reason == "assassinate_refund":
@@ -1164,7 +1185,7 @@ func _build_social_bar_and_chat() -> void:
 	)
 
 
-func _update_claim_ledger(state: Dictionary, _name_lookup: Dictionary) -> void:
+func _update_claim_ledger(state: Dictionary, name_lookup: Dictionary) -> void:
 	if _ledger_log == null or _ledger_dead_lbl == null:
 		return
 	var dead_counts: Dictionary = {}
@@ -1202,13 +1223,13 @@ func _update_claim_ledger(state: Dictionary, _name_lookup: Dictionary) -> void:
 	for idx: int in range(log_arr.size() - 1, start_idx - 1, -1):
 		var entry: Dictionary = log_arr[idx] as Dictionary
 		var turn_num: int = int(entry.get("turn", 0))
-		var summary: String = str(entry.get("summary", entry.get("text", ""))).replace("[", "").replace("]", "")
+		var summary: String = CoupLocale.format_log_summary(entry, name_lookup).replace("[", "").replace("]", "")
 		var etype: String = str(entry.get("type", "action"))
 		var caught: bool = bool(entry.get("bluff_caught", false))
 		var claimed_role: int = int(entry.get("claimed_role", entry.get("role", -1)))
 		var dead_warn: String = ""
 		if (etype == "action" or etype == "block") and claimed_role >= 0 and int(dead_counts.get(claimed_role, 0)) >= 3:
-			dead_warn = " [color=#E06D6D][3/3 dead!][/color]"
+			dead_warn = " [color=#E06D6D][3/3 %s][/color]" % CoupLocale.t("dead_tag")
 		var col: String = "#F3EFE6"
 		if caught:
 			col = "#E06D6D"

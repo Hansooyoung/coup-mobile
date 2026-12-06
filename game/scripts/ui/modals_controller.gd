@@ -8,6 +8,7 @@ signal challenge_chosen()
 signal block_chosen(role: int)
 signal lose_card_chosen(card_index: int)
 signal exchange_chosen(keep_indices: Array[int])
+signal settings_closed()
 signal play_again_requested()
 signal quit_to_menu_requested()
 
@@ -67,6 +68,7 @@ func _ready() -> void:
 	_dialog_panel = PanelContainer.new()
 	_dialog_panel.custom_minimum_size = Vector2(580.0, 230.0)
 	_dialog_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("parchment", 34.0, 26.0))
+	_dialog_panel.resized.connect(func() -> void: _dialog_panel.pivot_offset = _dialog_panel.size * 0.5)
 	_host_box.add_child(_dialog_panel)
 
 	_vignette_bg = TextureRect.new()
@@ -378,6 +380,7 @@ func show_settings_modal(allow_identity_edit: bool = true) -> void:
 	done_btn.pressed.connect(func() -> void:
 		CoupLocale.set_player_name(name_edit.text)
 		hide_modal()
+		settings_closed.emit()
 	)
 	_footer_row.add_child(done_btn)
 
@@ -466,6 +469,11 @@ func sync_from_state(state: Dictionary, local_id: String, name_lookup: Dictionar
 		var elig: Array = pending.get("eligible_responders", []) as Array
 		var pas: Array = pending.get("passed_ids", []) as Array
 		urgent_for_local = ((local_id in elig) and not (local_id in pas))
+	if is_showing_settings():
+		if phase == CoupTypes.Phase.GAME_OVER:
+			hide_modal()
+		else:
+			return
 	if is_showing_rules():
 		if urgent_for_local:
 			hide_modal()
@@ -597,6 +605,7 @@ func _show_lose_card(state: Dictionary, local_id: String) -> void:
 	_modal_fallback_lose_idx = -1
 	_start_modal_timer(DECISION_MODAL_TIMEOUT)
 
+	var first_lose_cv: CardView = null
 	var players: Array = state.get("players", []) as Array
 	for p_var: Variant in players:
 		var p: Dictionary = p_var as Dictionary
@@ -614,7 +623,11 @@ func _show_lose_card(state: Dictionary, local_id: String) -> void:
 				cv.configure(idx, int(c.get("role", -1)), false, true, false)
 				cv.set_selectable(true, false)
 				cv.card_pressed.connect(func(ci: int) -> void: lose_card_chosen.emit(ci))
+				if first_lose_cv == null:
+					first_lose_cv = cv
 	_open_animated()
+	if first_lose_cv != null:
+		first_lose_cv.focus_card()
 
 
 func _show_exchange(state: Dictionary) -> void:
@@ -661,6 +674,8 @@ func _show_exchange(state: Dictionary) -> void:
 	)
 	_footer_row.add_child(_confirm_exchange_btn)
 	_open_animated()
+	if not _exchange_cards.is_empty():
+		_exchange_cards[0].focus_card()
 
 
 func _on_exchange_card_toggled(idx: int) -> void:
@@ -750,7 +765,9 @@ func _open_animated() -> void:
 
 func _clear_dynamic_rows() -> void:
 	for box: Node in [_cards_row, _buttons_row, _footer_row]:
-		for c: Node in box.get_children():
+		var children: Array = box.get_children()
+		for c: Node in children:
+			box.remove_child(c)
 			c.queue_free()
 
 
