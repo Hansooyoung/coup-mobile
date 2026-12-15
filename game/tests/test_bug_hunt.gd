@@ -394,6 +394,7 @@ func _test_full_ui_lifecycle_and_orphans() -> bool:
 		ac.call("stop_all")
 	_main_inst.queue_free()
 	_main_inst = null
+	await create_timer(0.25).timeout
 	for _i: int in range(6):
 		await process_frame
 
