@@ -72,11 +72,12 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	var active_interrupt: bool = _is_host and _in_match and _engine != null
-	if not _broadcasting and not _listening and _disconnect_timers.is_empty() and _pending_kicks.is_empty() and not active_interrupt:
+	var phase_now: int = _engine.get_phase() if _engine != null else _CT.Phase.LOBBY
+	var active_match_timers: bool = _is_host and _in_match and _engine != null and phase_now != _CT.Phase.GAME_OVER and phase_now != _CT.Phase.LOBBY
+	if not _broadcasting and not _listening and _disconnect_timers.is_empty() and _pending_kicks.is_empty() and not active_match_timers:
 		return
 
-	var dt: float = minf(delta, 0.1)
+	var dt: float = clampf(delta, 0.0, 2.0)
 
 	if _is_host and not _pending_kicks.is_empty():
 		for idx: int in range(_pending_kicks.size() - 1, -1, -1):
@@ -97,24 +98,28 @@ func _process(delta: float) -> void:
 			_send_discovery_broadcast()
 
 	if _listening and _udp_listener != null:
-		while _udp_listener.get_available_packet_count() > 0:
+		var max_pkts: int = 8
+		while max_pkts > 0 and _udp_listener.get_available_packet_count() > 0:
+			max_pkts -= 1
 			var raw_bytes: PackedByteArray = _udp_listener.get_packet()
+			if raw_bytes.size() > 1024:
+				continue
 			var sender_ip: String = _udp_listener.get_packet_ip()
 			var parsed: Variant = JSON.parse_string(raw_bytes.get_string_from_utf8())
 			if parsed is Dictionary:
 				var info: Dictionary = parsed as Dictionary
 				if str(info.get("magic", "")) == DISCOVERY_MAGIC:
 					var sanitized_room: Dictionary = {
-						"room_name": str(info.get("room_name", "Coup Table")),
-						"host_name": str(info.get("host_name", "Host")),
-						"players": int(info.get("players", 1)),
-						"max_players": int(info.get("max_players", MAX_PLAYERS)),
-						"port": int(info.get("port", DEFAULT_PORT)),
+						"room_name": _sanitize_name(str(info.get("room_name", "Coup Table")), "Coup Table"),
+						"host_name": _sanitize_name(str(info.get("host_name", "Host")), "Host"),
+						"players": clampi(int(info.get("players", 1)), 1, MAX_PLAYERS),
+						"max_players": clampi(int(info.get("max_players", MAX_PLAYERS)), _CT.MIN_PLAYERS, MAX_PLAYERS),
+						"port": clampi(int(info.get("port", DEFAULT_PORT)), 1024, 65535),
 						"host_ip": sender_ip if not sender_ip.is_empty() else "127.0.0.1",
 					}
 					room_discovered.emit(sanitized_room)
 
-	if _is_host and _in_match and not _disconnect_timers.is_empty():
+	if _is_host and _in_match and active_match_timers and not _disconnect_timers.is_empty():
 		var expired: Array[String] = []
 		var timer_keys: Array = _disconnect_timers.keys()
 		for pid_var: Variant in timer_keys:
@@ -128,7 +133,7 @@ func _process(delta: float) -> void:
 			_disconnect_timers.erase(pid)
 			forfeit_disconnected_player(pid)
 
-	if active_interrupt and _server_interrupt_timeout > 0.0:
+	if active_match_timers and _server_interrupt_timeout > 0.0:
 		var phase: int = _engine.get_phase()
 		if phase == _CT.Phase.ACTION_CHALLENGE or phase == _CT.Phase.BLOCK or phase == _CT.Phase.BLOCK_CHALLENGE:
 			var wkey: String = "%d:%d:%s" % [_engine.get_turn_number(), phase, _engine.get_pending_actor_id()]
@@ -159,7 +164,7 @@ func _process(delta: float) -> void:
 			_interrupt_window_key = ""
 			_interrupt_elapsed = 0.0
 
-	if active_interrupt:
+	if active_match_timers:
 		var tphase: int = _engine.get_phase()
 		if tphase == _CT.Phase.ACTION and _server_action_timeout > 0.0:
 			var curr_id: String = _engine.get_current_player_id()
@@ -440,6 +445,19 @@ func remove_bot(bot_id: String) -> bool:
 func start_match(rng: RandomNumberGenerator = null) -> Dictionary:
 	if not _is_host:
 		return {"ok": false, "error": "Only host can start match"}
+	_disconnect_timers.clear()
+	_pending_kicks.clear()
+	var kept_players: Array[Dictionary] = []
+	for p_chk: Dictionary in _lobby_players:
+		if bool(p_chk.get("is_bot", false)) or bool(p_chk.get("connected", true)):
+			kept_players.append(p_chk)
+		else:
+			var stale_id: String = str(p_chk.get("id", ""))
+			_player_id_to_peer.erase(stale_id)
+	if kept_players.size() != _lobby_players.size():
+		_lobby_players = kept_players
+		_reindex_lobby_seats()
+		_broadcast_lobby()
 	if _lobby_players.size() < _CT.MIN_PLAYERS or _lobby_players.size() > MAX_PLAYERS:
 		return {"ok": false, "error": "Need 2 to 6 players to start"}
 
@@ -466,7 +484,11 @@ func start_match(rng: RandomNumberGenerator = null) -> Dictionary:
 	_turn_window_key = ""
 	_turn_elapsed = 0.0
 	if is_inside_tree() and multiplayer != null and multiplayer.multiplayer_peer != null:
-		_rpc_game_started.rpc()
+		for p: Dictionary in _lobby_players:
+			if not bool(p["is_bot"]) and bool(p["connected"]):
+				var pid_peer: int = int(p.get("peer_id", -1))
+				if pid_peer > 1:
+					_rpc_game_started.rpc_id(pid_peer)
 	game_started.emit()
 	_broadcast_state()
 	return res
@@ -475,8 +497,17 @@ func start_match(rng: RandomNumberGenerator = null) -> Dictionary:
 func forfeit_disconnected_player(player_id: String) -> void:
 	if not _is_host or _engine == null or not _in_match:
 		return
-	_engine.forfeit_player(player_id)
-	_broadcast_state()
+	if _engine.get_phase() == _CT.Phase.GAME_OVER:
+		return
+	for p: Dictionary in _lobby_players:
+		if str(p.get("id", "")) == player_id:
+			p["session_token"] = ""
+			p["connected"] = false
+			p["peer_id"] = -1
+			break
+	var fres: Dictionary = _engine.forfeit_player(player_id)
+	if bool(fres.get("ok", false)):
+		_broadcast_state()
 
 
 func step_bot_once(rng: RandomNumberGenerator = null) -> bool:
@@ -558,49 +589,65 @@ func validate_rpc_sender(peer_id: int) -> String:
 	return str(_peer_to_player_id.get(peer_id, ""))
 
 
+func _has_active_server_connection() -> bool:
+	return is_inside_tree() and multiplayer != null and multiplayer.multiplayer_peer != null and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+
+
 func send_declare_action(action: int, target_id: String = "") -> void:
 	if _is_host:
 		_handle_declare_action(_local_player_id, 1, action, target_id)
-	elif is_inside_tree() and multiplayer != null:
+	elif _has_active_server_connection():
 		_rpc_client_declare_action.rpc_id(1, action, target_id)
+	else:
+		action_rejected.emit(CoupLocale.t("disconnected_err"))
 
 
 func send_pass_reaction() -> void:
 	if _is_host:
 		_handle_pass_reaction(_local_player_id, 1)
-	elif is_inside_tree() and multiplayer != null:
+	elif _has_active_server_connection():
 		_rpc_client_pass_reaction.rpc_id(1)
+	else:
+		action_rejected.emit(CoupLocale.t("disconnected_err"))
 
 
 func send_challenge() -> void:
 	if _is_host:
 		_handle_challenge(_local_player_id, 1)
-	elif is_inside_tree() and multiplayer != null:
+	elif _has_active_server_connection():
 		_rpc_client_challenge.rpc_id(1)
+	else:
+		action_rejected.emit(CoupLocale.t("disconnected_err"))
 
 
 func send_block(role: int) -> void:
 	if _is_host:
 		_handle_block(_local_player_id, 1, role)
-	elif is_inside_tree() and multiplayer != null:
+	elif _has_active_server_connection():
 		_rpc_client_block.rpc_id(1, role)
+	else:
+		action_rejected.emit(CoupLocale.t("disconnected_err"))
 
 
 func send_choose_lose_card(card_index: int) -> void:
 	if _is_host:
 		_handle_choose_lose_card(_local_player_id, 1, card_index)
-	elif is_inside_tree() and multiplayer != null:
+	elif _has_active_server_connection():
 		_rpc_client_choose_lose_card.rpc_id(1, card_index)
+	else:
+		action_rejected.emit(CoupLocale.t("disconnected_err"))
 
 
 func send_choose_exchange(keep_indices: Array[int]) -> void:
 	if _is_host:
 		_handle_choose_exchange(_local_player_id, 1, keep_indices)
-	elif is_inside_tree() and multiplayer != null:
+	elif _has_active_server_connection():
 		var wire_indices: Array = []
 		for idx: int in keep_indices:
 			wire_indices.append(idx)
 		_rpc_client_choose_exchange.rpc_id(1, wire_indices)
+	else:
+		action_rejected.emit(CoupLocale.t("disconnected_err"))
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -611,14 +658,16 @@ func _rpc_client_hello(player_name: String, session_token: String, avatar_key: S
 	var clean_name: String = _sanitize_name(player_name, "Player")
 	var clean_avatar: String = avatar_key if not avatar_key.is_empty() else "bard"
 
-	# Check sessionToken reconnect first
+	# Check sessionToken reconnect first (ignore host seat)
 	if not session_token.is_empty():
 		for p: Dictionary in _lobby_players:
-			if str(p.get("session_token", "")) == session_token and not bool(p["is_bot"]):
+			if str(p.get("session_token", "")) == session_token and not bool(p["is_bot"]) and str(p["id"]) != _local_player_id and int(p.get("peer_id", -1)) != 1:
 				var existing_id: String = str(p["id"])
 				var old_peer: int = int(p.get("peer_id", -1))
-				if old_peer > 0:
+				if old_peer > 1 and old_peer != sender_peer:
 					_peer_to_player_id.erase(old_peer)
+					if is_inside_tree() and multiplayer != null and multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+						(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(old_peer)
 				p["peer_id"] = sender_peer
 				p["connected"] = true
 				p["avatar_key"] = clean_avatar
@@ -633,6 +682,14 @@ func _rpc_client_hello(player_name: String, session_token: String, avatar_key: S
 					_rpc_game_started.rpc_id(sender_peer)
 					_broadcast_state()
 				return
+
+	# Guard duplicate empty-token hellos from an already-welcomed peer
+	if _peer_to_player_id.has(sender_peer):
+		var dup_id: String = str(_peer_to_player_id[sender_peer])
+		var existing_p: Dictionary = _find_lobby_player(dup_id)
+		_rpc_welcome.rpc_id(sender_peer, dup_id, str(existing_p.get("session_token", "")))
+		_broadcast_lobby()
+		return
 
 	if _in_match:
 		_rpc_action_rejected.rpc_id(sender_peer, "Match already in progress")
@@ -790,8 +847,10 @@ func send_chat_message(raw_text: String, is_emote: bool = false) -> void:
 		return
 	if _is_host or multiplayer == null or multiplayer.multiplayer_peer == null:
 		_emit_and_broadcast_chat(_local_player_id, _local_name, clean, is_emote)
-	else:
+	elif _has_active_server_connection():
 		_rpc_client_chat.rpc_id(1, clean, is_emote)
+	else:
+		action_rejected.emit(CoupLocale.t("disconnected_err"))
 
 
 func send_bot_chat(bot_id: String, bot_name: String, text: String, is_emote: bool = true) -> void:
@@ -1059,6 +1118,9 @@ func _on_peer_disconnected(peer_id: int) -> void:
 		_broadcast_lobby()
 		return
 
+	if _engine != null and _engine.get_phase() == _CT.Phase.GAME_OVER:
+		return
+
 	player_disconnected_game.emit(player_id, peer_id)
 	if _grace_seconds <= 0.0:
 		forfeit_disconnected_player(player_id)
@@ -1080,6 +1142,9 @@ func _on_connection_failed() -> void:
 
 func _on_server_disconnected() -> void:
 	_in_match = false
+	if is_inside_tree() and multiplayer != null and multiplayer.multiplayer_peer != null:
+		multiplayer.multiplayer_peer.close()
+		multiplayer.multiplayer_peer = null
 	host_disconnected.emit()
 
 

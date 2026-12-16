@@ -22,6 +22,7 @@ var _is_selected: bool = false
 var _shader_mat: ShaderMaterial
 var _active_tween: Tween
 var _burn_tween: Tween
+var _hover_tween: Tween
 var rest_local_pos: Vector2 = Vector2.ZERO
 var rest_rotation_deg: float = 0.0
 var _deal_serial: int = 0
@@ -73,8 +74,13 @@ func set_selectable(enabled: bool, selected: bool = false) -> void:
 	_hit_btn.disabled = not enabled
 	_hit_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if enabled else Control.CURSOR_ARROW
 	_apply_outline_style(enabled)
-	if not enabled and _active_tween == null:
-		scale = Vector2.ONE
+	if not enabled:
+		if _hover_tween != null and _hover_tween.is_valid():
+			_hover_tween.kill()
+			_hover_tween = null
+		if _active_tween == null or not _active_tween.is_valid():
+			scale = Vector2.ONE
+		_art_rect.position = Vector2.ZERO
 
 
 func focus_card() -> void:
@@ -155,24 +161,31 @@ func play_discard_dissolve() -> void:
 
 
 func _on_hover_enter() -> void:
-	if not _is_selectable or is_mini:
+	if not _is_selectable or is_mini or DisplayServer.is_touchscreen_available():
 		return
-	var t: Tween = create_tween().set_parallel(true)
-	t.tween_property(self, "scale", Vector2(1.06, 1.06), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	t.tween_property(_art_rect, "position:y", -8.0, 0.12)
+	if _hover_tween != null and _hover_tween.is_valid():
+		_hover_tween.kill()
+	_hover_tween = create_tween().set_parallel(true)
+	_hover_tween.tween_property(self, "scale", Vector2(1.06, 1.06), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_hover_tween.tween_property(_art_rect, "position:y", -8.0, 0.12)
 
 
 func _on_hover_exit() -> void:
-	if is_mini:
+	if is_mini or DisplayServer.is_touchscreen_available():
 		return
+	if _hover_tween != null and _hover_tween.is_valid():
+		_hover_tween.kill()
 	var target_s: Vector2 = Vector2(1.04, 1.04) if _is_selected else Vector2.ONE
 	var target_y: float = -6.0 if _is_selected else 0.0
-	var t: Tween = create_tween().set_parallel(true)
-	t.tween_property(self, "scale", target_s, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	t.tween_property(_art_rect, "position:y", target_y, 0.12)
+	_hover_tween = create_tween().set_parallel(true)
+	_hover_tween.tween_property(self, "scale", target_s, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_hover_tween.tween_property(_art_rect, "position:y", target_y, 0.12)
 
 
 func _on_hit_pressed() -> void:
+	if _hover_tween != null and _hover_tween.is_valid():
+		_hover_tween.kill()
+		_hover_tween = null
 	if _is_selectable:
 		card_pressed.emit(card_index)
 
@@ -196,6 +209,10 @@ func _apply_outline_style(show_border: bool) -> void:
 
 
 func _kill_tween() -> void:
+	if _hover_tween != null and _hover_tween.is_valid():
+		_hover_tween.kill()
+	_hover_tween = null
+	_art_rect.position = Vector2.ZERO
 	if _active_tween != null and _active_tween.is_valid():
 		_active_tween.kill()
 	_active_tween = null

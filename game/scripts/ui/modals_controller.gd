@@ -47,6 +47,8 @@ var _modal_timer_remaining: float = 0.0
 var _modal_fallback_lose_idx: int = -1
 var _modal_timeout_fired_key: String = ""
 var _last_tick_sec: int = -1
+var _last_modal_sec: int = -1
+var _modal_submitted: bool = false
 
 
 func _ready() -> void:
@@ -139,12 +141,23 @@ func bind_audio(audio: AudioController) -> void:
 
 
 func _process(delta: float) -> void:
-	if not visible or not _modal_timer_active:
+	if not visible:
 		return
-	_modal_timer_remaining = maxf(0.0, _modal_timer_remaining - delta)
+	var kb_h: int = DisplayServer.virtual_keyboard_get_height() if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) else 0
+	if kb_h > 0 and _active_mode == "settings":
+		_host_box.offset_bottom = -minf(float(kb_h) * 0.45, 220.0)
+	elif _host_box.offset_bottom != 0.0:
+		_host_box.offset_bottom = 0.0
+
+	if not _modal_timer_active:
+		return
+	var dt: float = minf(delta, 0.25)
+	_modal_timer_remaining = maxf(0.0, _modal_timer_remaining - dt)
 	_modal_timer_bar.value = _modal_timer_remaining
 	var sec_ceil: int = ceili(_modal_timer_remaining)
-	_modal_timer_lbl.text = "%ds" % sec_ceil
+	if sec_ceil != _last_modal_sec:
+		_last_modal_sec = sec_ceil
+		_modal_timer_lbl.text = "%ds" % sec_ceil
 	if _modal_timer_remaining <= 3.0 and _modal_timer_remaining > 0.0:
 		if sec_ceil != _last_tick_sec:
 			_last_tick_sec = sec_ceil
@@ -178,6 +191,8 @@ func _start_modal_timer(duration: float, _label_prefix: String = "") -> void:
 	_modal_timer_active = duration > 0.0
 	_modal_timer_remaining = duration
 	_last_tick_sec = -1
+	_last_modal_sec = -1
+	_modal_submitted = false
 	_timer_row.visible = _modal_timer_active
 	_modal_timer_bar.max_value = maxf(1.0, duration)
 	_modal_timer_bar.value = duration
@@ -207,6 +222,21 @@ func is_showing_settings() -> bool:
 	return visible and _active_mode == "settings"
 
 
+func is_showing_game_over() -> bool:
+	return visible and _active_mode == "gameover"
+
+
+func _disable_action_inputs() -> void:
+	_modal_submitted = true
+	for box: Node in [_buttons_row, _footer_row]:
+		for c: Node in box.get_children():
+			if c is Button:
+				(c as Button).disabled = true
+	for c: Node in _cards_row.get_children():
+		if c is CardView:
+			(c as CardView).set_selectable(false, false)
+
+
 func show_settings_modal(allow_identity_edit: bool = true) -> void:
 	_clear_dynamic_rows()
 	_active_mode = "settings"
@@ -226,6 +256,7 @@ func show_settings_modal(allow_identity_edit: bool = true) -> void:
 	settings_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	settings_box.add_theme_constant_override("separation", 12)
 
+	var name_edit: LineEdit = LineEdit.new()
 	var lang_row: HBoxContainer = HBoxContainer.new()
 	lang_row.add_theme_constant_override("separation", 10)
 	var lang_lbl: Label = Label.new()
@@ -242,6 +273,7 @@ func show_settings_modal(allow_identity_edit: bool = true) -> void:
 	en_btn.pressed.connect(func() -> void:
 		if _audio != null:
 			_audio.play_sfx("click")
+		CoupLocale.set_player_name(name_edit.text)
 		CoupLocale.set_locale("en")
 		show_settings_modal(allow_identity_edit)
 	)
@@ -255,6 +287,7 @@ func show_settings_modal(allow_identity_edit: bool = true) -> void:
 	id_btn.pressed.connect(func() -> void:
 		if _audio != null:
 			_audio.play_sfx("click")
+		CoupLocale.set_player_name(name_edit.text)
 		CoupLocale.set_locale("id")
 		show_settings_modal(allow_identity_edit)
 	)
@@ -269,7 +302,6 @@ func show_settings_modal(allow_identity_edit: bool = true) -> void:
 	MedievalTheme.style_label(name_lbl, 15, MedievalTheme.COL_INK, MedievalTheme.FONT_UI_BOLD_PATH)
 	name_row.add_child(name_lbl)
 
-	var name_edit: LineEdit = LineEdit.new()
 	name_edit.custom_minimum_size = Vector2(0.0, 48.0)
 	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_edit.max_length = 16
@@ -345,6 +377,7 @@ func show_settings_modal(allow_identity_edit: bool = true) -> void:
 	bgm_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	MedievalTheme.style_button(bgm_btn, "slate" if bgm_muted else "crimson", 14, false, true, 16)
 	bgm_btn.pressed.connect(func() -> void:
+		CoupLocale.set_player_name(name_edit.text)
 		var next_m: bool = _audio.toggle_bgm_mute() if _audio != null else not CoupLocale.is_bgm_muted()
 		CoupLocale.set_bgm_muted(next_m)
 		if _audio != null:
@@ -362,6 +395,7 @@ func show_settings_modal(allow_identity_edit: bool = true) -> void:
 	sfx_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	MedievalTheme.style_button(sfx_btn, "slate" if sfx_muted else "crimson", 14, false, true, 16)
 	sfx_btn.pressed.connect(func() -> void:
+		CoupLocale.set_player_name(name_edit.text)
 		var next_m: bool = _audio.toggle_sfx_mute() if _audio != null else not CoupLocale.is_sfx_muted()
 		CoupLocale.set_sfx_muted(next_m)
 		if _audio != null and not next_m:
@@ -498,14 +532,33 @@ func sync_from_state(state: Dictionary, local_id: String, name_lookup: Dictionar
 		var eligible: Array = pending.get("eligible_responders", []) as Array
 		var passed: Array = pending.get("passed_ids", []) as Array
 		if (local_id in eligible) and not (local_id in passed):
-			_show_interrupt(phase, pending, local_id, int(state.get("state_version", 0)), name_lookup)
+			_show_interrupt(phase, pending, local_id, int(state.get("state_version", 0)), name_lookup, state)
 			return
 
 	if _active_mode != "":
 		hide_modal()
 
 
-func _show_interrupt(phase: int, pending: Dictionary, local_id: String, state_ver: int, name_lookup: Dictionary) -> void:
+func _format_exposed_hint(state: Dictionary) -> String:
+	var dead_counts: Dictionary = {}
+	for pv: Variant in (state.get("players", []) as Array):
+		if pv is Dictionary:
+			for cv: Variant in ((pv as Dictionary).get("cards", []) as Array):
+				if cv is Dictionary and bool((cv as Dictionary).get("revealed", false)):
+					var r: int = int((cv as Dictionary).get("role", -1))
+					if r >= 0:
+						dead_counts[r] = int(dead_counts.get(r, 0)) + 1
+	if dead_counts.is_empty():
+		return ""
+	var parts: Array[String] = []
+	for rv: int in [CoupTypes.Role.DUKE, CoupTypes.Role.ASSASSIN, CoupTypes.Role.CAPTAIN, CoupTypes.Role.AMBASSADOR, CoupTypes.Role.CONTESSA]:
+		var cnt: int = int(dead_counts.get(rv, 0))
+		if cnt > 0:
+			parts.append("%s %d/3" % [CoupTypes.get_role_name(rv), cnt])
+	return CoupLocale.t("exposed_hint", [" · ".join(parts)]) if not parts.is_empty() else ""
+
+
+func _show_interrupt(phase: int, pending: Dictionary, local_id: String, state_ver: int, name_lookup: Dictionary, state: Dictionary = {}) -> void:
 	var key: String = "%d|%d|%s|%s" % [state_ver, phase, str(pending.get("actor_id", "")), str(pending.get("block", {}))]
 	if _active_mode == "interrupt" and _last_interrupt_key == key and visible:
 		return
@@ -513,7 +566,9 @@ func _show_interrupt(phase: int, pending: Dictionary, local_id: String, state_ve
 	_active_mode = "interrupt"
 	_clear_dynamic_rows()
 	_vignette_bg.visible = false
-	_sub_lbl.visible = false
+	var exp_txt: String = _format_exposed_hint(state)
+	_sub_lbl.visible = not exp_txt.is_empty()
+	_sub_lbl.text = exp_txt
 	_dialog_panel.custom_minimum_size = Vector2(520.0, 190.0)
 	_scrim.color = Color(0.055, 0.075, 0.105, 0.36)
 
@@ -554,7 +609,12 @@ func _show_interrupt(phase: int, pending: Dictionary, local_id: String, state_ve
 	pass_btn.expand_icon = true
 	pass_btn.custom_minimum_size = Vector2(150.0, 48.0)
 	MedievalTheme.style_button(pass_btn, "parchment", 17, false, true, 18)
-	pass_btn.pressed.connect(func() -> void: pass_chosen.emit())
+	pass_btn.pressed.connect(func() -> void:
+		if _modal_submitted:
+			return
+		_disable_action_inputs()
+		pass_chosen.emit()
+	)
 	_buttons_row.add_child(pass_btn)
 
 	if phase == CoupTypes.Phase.ACTION_CHALLENGE or phase == CoupTypes.Phase.BLOCK_CHALLENGE:
@@ -564,7 +624,12 @@ func _show_interrupt(phase: int, pending: Dictionary, local_id: String, state_ve
 		chal_btn.expand_icon = true
 		chal_btn.custom_minimum_size = Vector2(168.0, 48.0)
 		MedievalTheme.style_button(chal_btn, "crimson", 18)
-		chal_btn.pressed.connect(func() -> void: challenge_chosen.emit())
+		chal_btn.pressed.connect(func() -> void:
+			if _modal_submitted:
+				return
+			_disable_action_inputs()
+			challenge_chosen.emit()
+		)
 		_buttons_row.add_child(chal_btn)
 	elif phase == CoupTypes.Phase.BLOCK:
 		var blockers: Array[int] = CoupTypes.get_valid_blockers(action)
@@ -581,7 +646,12 @@ func _show_interrupt(phase: int, pending: Dictionary, local_id: String, state_ve
 			blk_btn.custom_minimum_size = Vector2(168.0, 48.0)
 			MedievalTheme.style_button(blk_btn, variant, 17, false, false, 24)
 			var captured_role: int = role_id
-			blk_btn.pressed.connect(func() -> void: block_chosen.emit(captured_role))
+			blk_btn.pressed.connect(func() -> void:
+				if _modal_submitted:
+					return
+				_disable_action_inputs()
+				block_chosen.emit(captured_role)
+			)
 			_buttons_row.add_child(blk_btn)
 
 	_open_animated()
@@ -622,7 +692,12 @@ func _show_lose_card(state: Dictionary, local_id: String) -> void:
 				_cards_row.add_child(cv)
 				cv.configure(idx, int(c.get("role", -1)), false, true, false)
 				cv.set_selectable(true, false)
-				cv.card_pressed.connect(func(ci: int) -> void: lose_card_chosen.emit(ci))
+				cv.card_pressed.connect(func(ci: int) -> void:
+					if _modal_submitted:
+						return
+					_disable_action_inputs()
+					lose_card_chosen.emit(ci)
+				)
 				if first_lose_cv == null:
 					first_lose_cv = cv
 	_open_animated()
@@ -669,8 +744,10 @@ func _show_exchange(state: Dictionary) -> void:
 	_confirm_exchange_btn.disabled = true
 	MedievalTheme.style_button(_confirm_exchange_btn, "slate", 18)
 	_confirm_exchange_btn.pressed.connect(func() -> void:
-		if _exchange_selected.size() == _exchange_keep_count:
-			exchange_chosen.emit(_exchange_selected.duplicate())
+		if _modal_submitted or _exchange_selected.size() != _exchange_keep_count:
+			return
+		_disable_action_inputs()
+		exchange_chosen.emit(_exchange_selected.duplicate())
 	)
 	_footer_row.add_child(_confirm_exchange_btn)
 	_open_animated()
@@ -735,14 +812,26 @@ func _show_game_over(state: Dictionary, local_id: String, name_lookup: Dictionar
 	replay_btn.text = CoupLocale.t("play_again")
 	replay_btn.custom_minimum_size = Vector2(180.0, 48.0)
 	MedievalTheme.style_button(replay_btn, "crimson", 19)
-	replay_btn.pressed.connect(func() -> void: play_again_requested.emit())
+	replay_btn.pressed.connect(func() -> void:
+		if _modal_submitted:
+			return
+		_disable_action_inputs()
+		hide_modal()
+		play_again_requested.emit()
+	)
 	_footer_row.add_child(replay_btn)
 
 	var menu_btn: Button = Button.new()
 	menu_btn.text = CoupLocale.t("main_menu")
 	menu_btn.custom_minimum_size = Vector2(160.0, 48.0)
 	MedievalTheme.style_button(menu_btn, "slate", 18)
-	menu_btn.pressed.connect(func() -> void: quit_to_menu_requested.emit())
+	menu_btn.pressed.connect(func() -> void:
+		if _modal_submitted:
+			return
+		_disable_action_inputs()
+		hide_modal()
+		quit_to_menu_requested.emit()
+	)
 	_footer_row.add_child(menu_btn)
 
 	_open_animated()

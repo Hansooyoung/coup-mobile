@@ -20,11 +20,16 @@ var _cached_avatar: String = "bard"
 var _cached_solo_count: int = 4
 var _cached_solo_mode: String = "mixed"
 var _in_solo_mode: bool = true
+var _swap_tween: Tween
 
 
 func _ready() -> void:
 	CoupLocale.ensure_loaded()
 	theme = MedievalTheme.build_global_theme()
+	get_tree().set_quit_on_go_back(false)
+	_modals.z_index = 50
+	_curtain.z_index = 60
+	_loading.z_index = 70
 	_cached_name = CoupLocale.get_player_name()
 	_cached_avatar = CoupLocale.get_avatar_key()
 	if _audio != null:
@@ -43,8 +48,49 @@ func _ready() -> void:
 		_loading.start_boot_sequence()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_handle_android_back()
+	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if OS.has_feature("mobile"):
+			_set_app_backgrounded(true)
+	elif what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		if OS.has_feature("mobile"):
+			_set_app_backgrounded(false)
+
+
+func _set_app_backgrounded(bg: bool) -> void:
+	if _audio != null:
+		_audio.set_app_paused(bg)
+	if _active_screen is GameTableScreen and _in_solo_mode:
+		(_active_screen as GameTableScreen).set_background_paused(bg)
+
+
+func _handle_android_back() -> void:
+	if _loading != null and _loading.visible:
+		return
+	if _modals != null and _modals.visible:
+		if _modals.is_showing_settings():
+			_modals.hide_modal()
+			_modals.settings_closed.emit()
+		elif _modals.is_showing_rules():
+			_modals.hide_modal()
+		elif _modals.is_showing_game_over():
+			_on_quit_to_menu()
+		return
+	if _active_screen is GameTableScreen:
+		if (_active_screen as GameTableScreen).handle_back_action():
+			return
+		_on_quit_to_menu()
+	elif _active_screen is LanLobbyScreen:
+		(_active_screen as LanLobbyScreen).handle_back_action()
+	elif _active_screen is MainMenuScreen:
+		get_tree().quit()
+
+
 func _show_main_menu(animate: bool = true) -> void:
 	_modals.hide_modal()
+	_cleanup_screen(_active_screen)
 	_network.stop_network()
 	var menu: MainMenuScreen = _menu_scene.instantiate() as MainMenuScreen
 	menu.bind_audio(_audio)
@@ -66,6 +112,7 @@ func _on_solo_start(p_name: String, avatar_key: String, total_players: int, bot_
 
 func _launch_solo_match() -> void:
 	_modals.hide_modal()
+	_cleanup_screen(_active_screen)
 	_network.host_offline_solo(_cached_name, _cached_avatar)
 	var personalities: Array[int] = _resolve_bot_personalities(_cached_solo_mode)
 	var bot_titles: Array[String] = ["Bot Clara", "Bot Bruno", "Bot Elena", "Bot Darius", "Bot Marcus"]
@@ -80,6 +127,8 @@ func _launch_solo_match() -> void:
 
 
 func _on_open_lan_lobby(p_name: String, avatar_key: String) -> void:
+	_modals.hide_modal()
+	_cleanup_screen(_active_screen)
 	_cached_name = p_name
 	_cached_avatar = avatar_key
 	_in_solo_mode = false
@@ -94,6 +143,7 @@ func _on_open_lan_lobby(p_name: String, avatar_key: String) -> void:
 
 func _open_game_table(animate: bool) -> void:
 	_modals.hide_modal()
+	_cleanup_screen(_active_screen)
 	var table: GameTableScreen = _table_scene.instantiate() as GameTableScreen
 	table.exit_match_requested.connect(_on_quit_to_menu)
 	table.rules_requested.connect(func() -> void: _modals.show_rules_cheat_sheet())
@@ -120,6 +170,7 @@ func _open_game_table(animate: bool) -> void:
 
 func _on_network_game_started() -> void:
 	if not _network.is_host_node() and _active_screen is GameTableScreen:
+		_cleanup_screen(_active_screen)
 		_open_game_table(true)
 
 
@@ -128,6 +179,8 @@ func _on_quit_to_menu() -> void:
 
 
 func _on_play_again() -> void:
+	_modals.hide_modal()
+	_cleanup_screen(_active_screen)
 	_cached_name = CoupLocale.get_player_name()
 	_cached_avatar = CoupLocale.get_avatar_key()
 	if _in_solo_mode:
@@ -160,9 +213,20 @@ func _resolve_bot_personalities(mode: String) -> Array[int]:
 			]
 
 
+func _cleanup_screen(scr: Control) -> void:
+	if is_instance_valid(scr) and scr.has_method("cleanup_before_exit"):
+		scr.call("cleanup_before_exit")
+
+
 func _swap_screen(next_screen: Control, animate: bool, post_bind: Callable = Callable()) -> void:
+	if _swap_tween != null and _swap_tween.is_valid():
+		_swap_tween.kill()
+		_swap_tween = null
 	if not animate:
-		if _active_screen != null:
+		_curtain.visible = false
+		_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if is_instance_valid(_active_screen):
+			_cleanup_screen(_active_screen)
 			_active_screen.queue_free()
 		_active_screen = next_screen
 		_screen_host.add_child(_active_screen)
@@ -170,17 +234,22 @@ func _swap_screen(next_screen: Control, animate: bool, post_bind: Callable = Cal
 			post_bind.call()
 		return
 
+	_curtain.mouse_filter = Control.MOUSE_FILTER_STOP
 	_curtain.visible = true
 	_curtain.modulate.a = 0.0
-	var tw: Tween = create_tween()
-	tw.tween_property(_curtain, "modulate:a", 1.0, 0.16)
-	tw.tween_callback(func() -> void:
-		if _active_screen != null:
+	_swap_tween = create_tween()
+	_swap_tween.tween_property(_curtain, "modulate:a", 1.0, 0.16)
+	_swap_tween.tween_callback(func() -> void:
+		if is_instance_valid(_active_screen):
+			_cleanup_screen(_active_screen)
 			_active_screen.queue_free()
 		_active_screen = next_screen
 		_screen_host.add_child(_active_screen)
 		if post_bind.is_valid():
 			post_bind.call()
 	)
-	tw.tween_property(_curtain, "modulate:a", 0.0, 0.18)
-	tw.tween_callback(func() -> void: _curtain.visible = false)
+	_swap_tween.tween_property(_curtain, "modulate:a", 0.0, 0.18)
+	_swap_tween.tween_callback(func() -> void:
+		_curtain.visible = false
+		_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	)

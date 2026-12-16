@@ -50,6 +50,10 @@ var _flip_accum: float = 0.0
 var _flipping: bool = false
 var _fan_bob: float = 0.0
 var _on_done: Callable = Callable()
+var _fade_tween: Tween
+var _flip_tween: Tween
+var _fan_tween: Tween
+var _warm_resources: Array[Resource] = []
 
 
 func _ready() -> void:
@@ -183,7 +187,28 @@ func bind_audio(audio: AudioController) -> void:
 	_audio = audio
 
 
+func _exit_tree() -> void:
+	_kill_overlay_tweens()
+	_warm_resources.clear()
+
+
+func _kill_overlay_tweens() -> void:
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+		_fade_tween = null
+	if _flip_tween != null and _flip_tween.is_valid():
+		_flip_tween.kill()
+		_flip_tween = null
+	if _fan_tween != null and _fan_tween.is_valid():
+		_fan_tween.kill()
+		_fan_tween = null
+	_flipping = false
+	if is_instance_valid(_center_card):
+		_center_card.scale = Vector2.ONE
+
+
 func start_boot_sequence(done_cb: Callable = Callable()) -> void:
+	_kill_overlay_tweens()
 	_on_done = done_cb
 	_mode_lbl.text = CoupLocale.t("loading_game")
 	_status_lbl.text = CoupLocale.t("loading_tip")
@@ -204,6 +229,7 @@ func start_boot_sequence(done_cb: Callable = Callable()) -> void:
 
 
 func start_match_transition(title_text: String, status_text: String, mid_cb: Callable = Callable(), done_cb: Callable = Callable()) -> void:
+	_kill_overlay_tweens()
 	_on_done = done_cb
 	_mode_lbl.text = title_text
 	_status_lbl.text = status_text
@@ -216,7 +242,7 @@ func start_match_transition(title_text: String, status_text: String, mid_cb: Cal
 	_flip_accum = 0.0
 	_finishing = false
 	_active = true
-	_update_progress(15.0)
+	_update_progress(0.0)
 	modulate.a = 1.0
 	visible = true
 	_animate_fan_enter()
@@ -241,7 +267,9 @@ func _process(delta: float) -> void:
 	if _warmup_idx < WARMUP_PATHS.size():
 		var path: String = WARMUP_PATHS[_warmup_idx]
 		if ResourceLoader.exists(path):
-			ResourceLoader.load(path)
+			var res: Resource = ResourceLoader.load(path)
+			if res != null:
+				_warm_resources.append(res)
 		_warmup_idx += 1
 
 	var res_ratio: float = float(_warmup_idx) / float(maxi(1, WARMUP_PATHS.size()))
@@ -254,10 +282,12 @@ func _process(delta: float) -> void:
 
 
 func _animate_fan_enter() -> void:
+	if _fan_tween != null and _fan_tween.is_valid():
+		_fan_tween.kill()
 	_fan_stage.scale = Vector2(0.92, 0.92)
 	_fan_stage.pivot_offset = Vector2(230.0, 106.0)
-	var tw: Tween = create_tween()
-	tw.tween_property(_fan_stage, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_fan_tween = create_tween()
+	_fan_tween.tween_property(_fan_stage, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _on_center_card_clicked() -> void:
@@ -274,11 +304,13 @@ func _flip_to_next_role(with_sfx: bool) -> void:
 	if with_sfx and _audio != null:
 		_audio.play_sfx("card_deal")
 	var next_idx: int = _role_cursor
-	var tw: Tween = create_tween()
-	tw.tween_property(_center_card, "scale:x", 0.06, 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_callback(func() -> void: _apply_spotlight_role(next_idx))
-	tw.tween_property(_center_card, "scale:x", 1.0, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_callback(func() -> void: _flipping = false)
+	if _flip_tween != null and _flip_tween.is_valid():
+		_flip_tween.kill()
+	_flip_tween = create_tween()
+	_flip_tween.tween_property(_center_card, "scale:x", 0.06, 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_flip_tween.tween_callback(func() -> void: _apply_spotlight_role(next_idx))
+	_flip_tween.tween_property(_center_card, "scale:x", 1.0, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_flip_tween.tween_callback(func() -> void: _flipping = false)
 
 
 func _apply_spotlight_role(idx: int) -> void:
@@ -296,9 +328,11 @@ func _update_progress(pct: float) -> void:
 func _finish_loading() -> void:
 	_finishing = true
 	_update_progress(100.0)
-	var tw: Tween = create_tween()
-	tw.tween_property(self, "modulate:a", 0.0, 0.22)
-	tw.tween_callback(func() -> void:
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+	_fade_tween = create_tween()
+	_fade_tween.tween_property(self, "modulate:a", 0.0, 0.22)
+	_fade_tween.tween_callback(func() -> void:
 		_active = false
 		visible = false
 		modulate.a = 1.0

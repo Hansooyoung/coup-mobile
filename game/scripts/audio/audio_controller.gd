@@ -50,6 +50,7 @@ var _current_track: String = ""
 var _duck_tween: Tween
 var _muted_bgm: bool = false
 var _muted_sfx: bool = false
+var _app_paused: bool = false
 
 
 func _ready() -> void:
@@ -86,6 +87,7 @@ func stop_all() -> void:
 
 
 func _exit_tree() -> void:
+	set_app_paused(false)
 	stop_all()
 	_bgm_cache.clear()
 	_sfx_cache.clear()
@@ -178,3 +180,14 @@ func toggle_bgm_mute() -> bool:
 func toggle_sfx_mute() -> bool:
 	set_sfx_muted(not _muted_sfx)
 	return _muted_sfx
+
+
+func set_app_paused(paused: bool) -> void:
+	if _app_paused == paused:
+		return
+	_app_paused = paused
+	var master_idx: int = AudioServer.get_bus_index(&"Master")
+	if master_idx >= 0:
+		AudioServer.set_bus_mute(master_idx, _app_paused)
+	if _bgm_player != null:
+		_bgm_player.stream_paused = _app_paused

@@ -37,10 +37,18 @@ var _avatar_key: String = "bard"
 var _discovered_rooms: Dictionary = {}
 var _bot_cycle_idx: int = 0
 var _discovery_started: bool = false
+var _bot_add_btns: Array[Array] = []
+var _last_lobby_players: Array[Dictionary] = []
+var _last_rooms_sig: String = ""
+var _stale_check_accum: float = 0.0
+var _status_state_key: String = "ready"
+var _status_state_args: Array = []
+var _connecting: bool = false
 
 
 func _ready() -> void:
-	theme = MedievalTheme.build_global_theme()
+	if theme == null:
+		theme = MedievalTheme.build_global_theme()
 	UiLayoutHelper.attach_safe_area($SafeMargin as MarginContainer, 34, 22, 34, 22)
 	$BgRect.visible = false
 
@@ -81,7 +89,34 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	cleanup_before_exit()
 	CoupLocale.unregister_listener(_apply_locale_texts)
+
+
+func handle_back_action() -> void:
+	_on_back_pressed()
+
+
+func cleanup_before_exit() -> void:
+	if _net != null:
+		if _net.room_discovered.is_connected(_on_room_discovered):
+			_net.room_discovered.disconnect(_on_room_discovered)
+		if _net.lobby_updated.is_connected(_on_lobby_updated):
+			_net.lobby_updated.disconnect(_on_lobby_updated)
+		if _net.connected_to_room.is_connected(_on_connected_to_room):
+			_net.connected_to_room.disconnect(_on_connected_to_room)
+		if _net.connection_failed.is_connected(_on_connection_failed):
+			_net.connection_failed.disconnect(_on_connection_failed)
+		if _net.host_disconnected.is_connected(_on_host_disconnected):
+			_net.host_disconnected.disconnect(_on_host_disconnected)
+		if _net.game_started.is_connected(_on_game_started):
+			_net.game_started.disconnect(_on_game_started)
+
+
+func _set_status(loc_key: String, args: Array = []) -> void:
+	_status_state_key = loc_key
+	_status_state_args = args
+	_status_lbl.text = CoupLocale.t(loc_key, args) if not loc_key.is_empty() else ""
 
 
 func _apply_locale_texts() -> void:
@@ -89,6 +124,7 @@ func _apply_locale_texts() -> void:
 		return
 	_back_btn.text = CoupLocale.t("back")
 	_title_lbl.text = CoupLocale.t("lan_title")
+	_identity_lbl.text = "%s  •  %s" % [_player_name, CoupLocale.avatar_label(_avatar_key)]
 	_host_btn.text = CoupLocale.t("host_room")
 	_join_ip_btn.text = CoupLocale.t("join_ip")
 	_start_btn.text = CoupLocale.t("start_match")
@@ -102,18 +138,43 @@ func _apply_locale_texts() -> void:
 	var hdr_rooms: Label = get_node_or_null("SafeMargin/VBox/Columns/LeftPanel/VBox/JoinBox/HeaderRooms") as Label
 	if hdr_rooms != null:
 		hdr_rooms.text = CoupLocale.t("avail_rooms")
+	for pair: Array in _bot_add_btns:
+		var btn: Button = pair[0] as Button
+		if is_instance_valid(btn):
+			btn.text = CoupLocale.t(str(pair[1]))
 	_room_name_input.placeholder_text = CoupLocale.t("room_default")
 	if _room_name_input.text == "My Game Room" or _room_name_input.text == "Meja Permainanku":
 		_room_name_input.text = CoupLocale.t("room_default")
-	_status_lbl.text = CoupLocale.t("ready")
+	if not _status_state_key.is_empty():
+		_status_lbl.text = CoupLocale.t(_status_state_key, _status_state_args)
+	if _net != null and _net.is_host_node() and _net.multiplayer != null and _net.multiplayer.multiplayer_peer != null:
+		var ips: PackedStringArray = _net.get_local_ips()
+		var ip_str: String = ", ".join(ips) if not ips.is_empty() else "127.0.0.1"
+		_host_info_lbl.text = CoupLocale.t("room_ip_fmt", [ip_str, CoupNetwork.DEFAULT_PORT])
+	_last_rooms_sig = "__force__"
+	_rebuild_rooms_list()
+	_on_lobby_updated(_last_lobby_players)
 
 
-func _process(_delta: float) -> void:
-	if not visible or _discovered_rooms.is_empty():
+func _process(delta: float) -> void:
+	if not visible:
 		return
+	var kb_h: int = DisplayServer.virtual_keyboard_get_height() if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) else 0
+	if kb_h > 0 and (_ip_input.has_focus() or _port_input.has_focus()):
+		var shift_y: float = -minf(float(kb_h) * 0.45, 220.0)
+		_left_panel.position.y = shift_y
+	elif _left_panel.position.y != 0.0:
+		_left_panel.position.y = 0.0
+
+	if _discovered_rooms.is_empty():
+		return
+	_stale_check_accum += delta
+	if _stale_check_accum < 0.5:
+		return
+	_stale_check_accum = 0.0
 	var now_ms: int = Time.get_ticks_msec()
 	var stale: Array[String] = []
-	for k: Variant in _discovered_rooms.keys():
+	for k: Variant in _discovered_rooms:
 		var info: Dictionary = _discovered_rooms[k] as Dictionary
 		if now_ms - int(info.get("_seen_ms", now_ms)) > 4500:
 			stale.append(str(k))
@@ -142,11 +203,11 @@ func setup(net: CoupNetwork, audio: AudioController, p_name: String, av_key: Str
 		_refresh_room_controls_state(true, _net.is_host_node())
 		_on_lobby_updated(_net.get_lobby_players())
 		if not _net.is_host_node():
-			_status_lbl.text = CoupLocale.t("connected_wait")
+			_set_status("connected_wait")
 	elif not _discovery_started:
 		var err: int = _net.start_discovery_listener(CoupNetwork.DISCOVERY_PORT)
 		_discovery_started = (err == OK)
-		_status_lbl.text = CoupLocale.t("searching_lan" if _discovery_started else "scan_unavail")
+		_set_status("searching_lan" if _discovery_started else "scan_unavail")
 
 
 func _build_add_bot_buttons() -> void:
@@ -156,6 +217,7 @@ func _build_add_bot_buttons() -> void:
 		[CoupTypes.BotPersonality.AGGRESSIVE, "bot_add_hard"],
 		[CoupTypes.BotPersonality.DECEPTIVE, "bot_add_tricky"],
 	]
+	_bot_add_btns.clear()
 	for item: Array in bot_specs:
 		var pers: int = int(item[0])
 		var title_key: String = str(item[1])
@@ -170,24 +232,25 @@ func _build_add_bot_buttons() -> void:
 				_bot_cycle_idx += 1
 				var added: Dictionary = _net.add_bot(pers, "%s %d" % [CoupLocale.difficulty_label(pers), _bot_cycle_idx])
 				if added.is_empty():
-					_status_lbl.text = CoupLocale.t("room_full")
+					_set_status("room_full")
 		)
 		_bot_bar.add_child(b)
+		_bot_add_btns.append([b, title_key])
 
 
 func _on_host_pressed() -> void:
 	_play_click()
-	if _net == null:
+	if _net == null or _connecting:
 		return
 	var rname: String = _room_name_input.text.strip_edges()
 	var err: int = _net.host_room(rname, _player_name, CoupNetwork.DEFAULT_PORT, _avatar_key)
 	if err != OK:
-		_status_lbl.text = CoupLocale.t("host_port_fail", [CoupNetwork.DEFAULT_PORT])
+		_set_status("host_port_fail", [CoupNetwork.DEFAULT_PORT])
 		return
 	var ips: PackedStringArray = _net.get_local_ips()
 	var ip_str: String = ", ".join(ips) if not ips.is_empty() else "127.0.0.1"
 	_host_info_lbl.text = CoupLocale.t("room_ip_fmt", [ip_str, CoupNetwork.DEFAULT_PORT])
-	_status_lbl.text = CoupLocale.t("room_open")
+	_set_status("room_open")
 	_refresh_room_controls_state(true, true)
 
 
@@ -203,12 +266,21 @@ func _on_join_ip_pressed() -> void:
 
 
 func _join_target(ip_str: String, port_num: int) -> void:
-	if _net == null:
+	if _net == null or _connecting:
 		return
-	_status_lbl.text = CoupLocale.t("connecting_to", [ip_str, port_num])
+	_connecting = true
+	_host_btn.disabled = true
+	_join_ip_btn.disabled = true
+	_set_status("connecting_to", [ip_str, port_num])
+	_last_rooms_sig = "__force__"
+	_rebuild_rooms_list()
 	var err: int = _net.join_room(ip_str, port_num, _player_name, "", _avatar_key)
 	if err != OK:
-		_status_lbl.text = CoupLocale.t("failed_connect", [ip_str, port_num])
+		_connecting = false
+		_refresh_room_controls_state(false, false)
+		_set_status("failed_connect", [ip_str, port_num])
+		_last_rooms_sig = "__force__"
+		_rebuild_rooms_list()
 
 
 func _on_room_discovered(room_info: Dictionary) -> void:
@@ -220,21 +292,43 @@ func _on_room_discovered(room_info: Dictionary) -> void:
 
 
 func _rebuild_rooms_list() -> void:
+	var keys: Array = _discovered_rooms.keys()
+	keys.sort()
+	var sig_parts: Array[String] = []
+	for k: Variant in keys:
+		var info: Dictionary = _discovered_rooms[k] as Dictionary
+		sig_parts.append("%s:%s:%s:%d:%d:%s" % [
+			str(k),
+			str(info.get("room_name", "")),
+			str(info.get("host_name", "")),
+			int(info.get("players", 1)),
+			int(info.get("max_players", 6)),
+			"1" if _connecting else "0",
+		])
+	var next_sig: String = "|".join(sig_parts)
+	if next_sig == _last_rooms_sig:
+		return
+	_last_rooms_sig = next_sig
+
 	for c: Node in _rooms_list.get_children():
 		c.queue_free()
 	if _discovered_rooms.is_empty():
 		var empty_lbl: Label = Label.new()
 		empty_lbl.text = CoupLocale.t("no_rooms")
+		empty_lbl.clip_text = true
+		empty_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		MedievalTheme.style_label(empty_lbl, 14, MedievalTheme.COL_PARCHMENT, MedievalTheme.FONT_UI_MED_PATH)
 		_rooms_list.add_child(empty_lbl)
 		return
 
-	for k: Variant in _discovered_rooms.keys():
+	for k: Variant in keys:
 		var info: Dictionary = _discovered_rooms[k] as Dictionary
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		var lbl: Label = Label.new()
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.clip_text = true
+		lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		lbl.text = "%s • %s — %d / %d" % [
 			str(info.get("room_name", "Room")),
 			str(info.get("host_name", "Host")),
@@ -245,6 +339,8 @@ func _rebuild_rooms_list() -> void:
 
 		var jbtn: Button = Button.new()
 		jbtn.text = CoupLocale.t("join")
+		jbtn.disabled = _connecting
+		jbtn.mouse_filter = Control.MOUSE_FILTER_PASS
 		jbtn.custom_minimum_size = Vector2(84.0, 48.0)
 		MedievalTheme.style_button(jbtn, "crimson", 15)
 		var host_ip: String = str(info.get("host_ip", "127.0.0.1"))
@@ -259,13 +355,15 @@ func _rebuild_rooms_list() -> void:
 
 
 func _on_connected_to_room(_local_id: String, _tok: String) -> void:
+	_connecting = false
 	var is_host: bool = _net != null and _net.is_host_node()
 	_refresh_room_controls_state(true, is_host)
 	if not is_host:
-		_status_lbl.text = CoupLocale.t("connected_wait")
+		_set_status("connected_wait")
 
 
 func _on_lobby_updated(players: Array[Dictionary]) -> void:
+	_last_lobby_players = players.duplicate(true)
 	for c: Node in _seats_list.get_children():
 		c.queue_free()
 	var is_host: bool = _net != null and _net.is_host_node()
@@ -293,6 +391,8 @@ func _on_lobby_updated(players: Array[Dictionary]) -> void:
 
 		var lbl: Label = Label.new()
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.clip_text = true
+		lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		var seat_idx: int = int(p.get("seat_index", 0)) + 1
 		var tag: String = CoupLocale.difficulty_label(pers) if is_bot else (CoupLocale.t("host_tag") if seat_idx == 1 else CoupLocale.t("guest_tag"))
 		lbl.text = "%d. %s  —  %s" % [seat_idx, str(p.get("name", "Player")), tag]
@@ -304,6 +404,7 @@ func _on_lobby_updated(players: Array[Dictionary]) -> void:
 		if is_host and is_bot:
 			var rm_btn: Button = Button.new()
 			rm_btn.text = CoupLocale.t("remove")
+			rm_btn.mouse_filter = Control.MOUSE_FILTER_PASS
 			rm_btn.custom_minimum_size = Vector2(96.0, 48.0)
 			MedievalTheme.style_button(rm_btn, "crimson", 14)
 			var pid: String = str(p.get("id", ""))
@@ -324,17 +425,20 @@ func _on_start_match_pressed() -> void:
 	if _net != null and _net.is_host_node():
 		var res: Dictionary = _net.start_match()
 		if not bool(res.get("ok", false)):
+			_status_state_key = ""
 			_status_lbl.text = str(res.get("error", "Cannot start match"))
 
 
 func _on_leave_room_pressed() -> void:
 	_play_click()
+	_connecting = false
 	if _net != null:
 		_net.stop_network()
 		_discovery_started = (_net.start_discovery_listener(CoupNetwork.DISCOVERY_PORT) == OK)
 	_host_info_lbl.text = ""
-	_status_lbl.text = CoupLocale.t("left_room")
+	_set_status("left_room")
 	_refresh_room_controls_state(false, false)
+	_last_rooms_sig = "__force__"
 	_rebuild_rooms_list()
 	_host_btn.grab_focus()
 	for c: Node in _seats_list.get_children():
@@ -344,6 +448,7 @@ func _on_leave_room_pressed() -> void:
 
 func _on_back_pressed() -> void:
 	_play_click()
+	_connecting = false
 	if _net != null:
 		_net.stop_network()
 	_discovery_started = false
@@ -351,12 +456,19 @@ func _on_back_pressed() -> void:
 
 
 func _on_connection_failed(reason: String) -> void:
+	_connecting = false
+	_refresh_room_controls_state(false, false)
+	_status_state_key = ""
 	_status_lbl.text = reason
+	_last_rooms_sig = "__force__"
+	_rebuild_rooms_list()
 
 
 func _on_host_disconnected() -> void:
-	_status_lbl.text = CoupLocale.t("host_left")
+	_connecting = false
+	_set_status("host_left")
 	_refresh_room_controls_state(false, false)
+	_last_rooms_sig = "__force__"
 	_rebuild_rooms_list()
 	_on_lobby_updated([])
 	_host_btn.grab_focus()

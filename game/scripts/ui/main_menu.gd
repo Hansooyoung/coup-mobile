@@ -36,11 +36,14 @@ var _selected_bot_mode: String = "mixed"
 var _count_btns: Dictionary = {}
 var _bot_btns: Dictionary = {}
 var _bob_time: float = 0.0
+var _styled_count: int = -1
+var _styled_bot_mode: String = ""
 
 
 func _ready() -> void:
 	CoupLocale.ensure_loaded()
-	theme = MedievalTheme.build_global_theme()
+	if theme == null:
+		theme = MedievalTheme.build_global_theme()
 	UiLayoutHelper.attach_safe_area($SafeMargin as MarginContainer, 44, 30, 44, 30)
 
 	$BgRect.visible = false
@@ -107,9 +110,12 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	if not visible:
+		return
 	var dt: float = minf(delta, 0.05)
 	_bob_time += dt * 1.4
-	_wordmark.pivot_offset = _wordmark.size * 0.5
+	if _wordmark.pivot_offset != _wordmark.size * 0.5:
+		_wordmark.pivot_offset = _wordmark.size * 0.5
 	var s: float = 1.0 + 0.012 * sin(_bob_time)
 	_wordmark.scale = Vector2(s, s)
 
@@ -188,15 +194,27 @@ func _build_bot_style_buttons() -> void:
 
 
 func _refresh_selection_visuals() -> void:
-	for count: Variant in _count_btns.keys():
-		var btn: Button = _count_btns[count] as Button
-		var active: bool = int(count) == _selected_count
-		MedievalTheme.style_button(btn, "crimson" if active else "slate", 16, false)
+	if _styled_count != _selected_count:
+		if _count_btns.has(_styled_count):
+			MedievalTheme.style_button(_count_btns[_styled_count] as Button, "slate", 16, false)
+		if _count_btns.has(_selected_count):
+			MedievalTheme.style_button(_count_btns[_selected_count] as Button, "crimson", 16, false)
+		if _styled_count < 0:
+			for count: Variant in _count_btns.keys():
+				if int(count) != _selected_count:
+					MedievalTheme.style_button(_count_btns[count] as Button, "slate", 16, false)
+		_styled_count = _selected_count
 
-	for mode_key: Variant in _bot_btns.keys():
-		var btn: Button = _bot_btns[mode_key] as Button
-		var active: bool = str(mode_key) == _selected_bot_mode
-		MedievalTheme.style_button(btn, "crimson" if active else "slate", 14, false, false, 48)
+	if _styled_bot_mode != _selected_bot_mode:
+		if _bot_btns.has(_styled_bot_mode):
+			MedievalTheme.style_button(_bot_btns[_styled_bot_mode] as Button, "slate", 14, false, false, 48)
+		if _bot_btns.has(_selected_bot_mode):
+			MedievalTheme.style_button(_bot_btns[_selected_bot_mode] as Button, "crimson", 14, false, false, 48)
+		if _styled_bot_mode.is_empty():
+			for mode_key: Variant in _bot_btns.keys():
+				if str(mode_key) != _selected_bot_mode:
+					MedievalTheme.style_button(_bot_btns[mode_key] as Button, "slate", 14, false, false, 48)
+		_styled_bot_mode = _selected_bot_mode
 
 
 func _on_solo_pressed() -> void:

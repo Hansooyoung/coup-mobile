@@ -45,6 +45,7 @@ func _run_all() -> void:
 	_run_sync("fsm_and_card_conservation", _test_illegal_fsm_and_card_conservation)
 	_run_sync("120_adversarial_fuzz_matches", _test_120_adversarial_fuzz_matches)
 	_run_sync("sanitization_and_privacy", _test_sanitization_and_privacy_invariants)
+	_run_sync("deep_audit_bug_regressions", _test_deep_audit_bug_regressions)
 	await _run_async("ui_lifecycle_and_orphans", _test_full_ui_lifecycle_and_orphans)
 
 
@@ -279,6 +280,90 @@ func _test_sanitization_and_privacy_invariants() -> bool:
 	return true
 
 
+func _test_deep_audit_bug_regressions() -> bool:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 7777
+	var eng: CoupEngine = CoupEngine.new(rng)
+	eng.start_game([
+		{"id": "p1", "name": "Alice", "is_bot": false},
+		{"id": "p2", "name": "Bob", "is_bot": false},
+		{"id": "p3", "name": "Cara", "is_bot": false},
+	])
+
+	# 1. Passed player must NOT be allowed to challenge or block
+	eng.declare_action("p1", CoupTypes.ActionType.TAX, "")
+	assert_true(bool(eng.pass_reaction("p2").get("ok", false)), "audit_p2_passes_challenge")
+	assert_true(not bool(eng.challenge("p2").get("ok", false)), "audit_passed_p2_cannot_challenge")
+	eng.pass_reaction("p3")
+	eng.declare_action("p2", CoupTypes.ActionType.FOREIGN_AID, "")
+	assert_true(bool(eng.pass_reaction("p1").get("ok", false)), "audit_p1_passes_block")
+	assert_true(not bool(eng.block("p1", CoupTypes.Role.DUKE).get("ok", false)), "audit_passed_p1_cannot_block")
+	eng.pass_reaction("p3")
+
+	# 2. set_player_connected() must clear _last_events so reconnect does not replay old turn events
+	eng.declare_action("p3", CoupTypes.ActionType.INCOME, "")
+	var before_conn: Dictionary = eng.sanitize_for("p1")
+	assert_true(not (before_conn.get("events", []) as Array).is_empty(), "audit_income_emits_events")
+	assert_true(eng.set_player_connected("p2", false), "audit_disconnect_updates")
+	var after_conn: Dictionary = eng.sanitize_for("p1")
+	assert_true((after_conn.get("events", []) as Array).is_empty(), "audit_conn_clears_last_events")
+
+	# 3. Dead spectator forfeit must be rejected cleanly without bumping state_version
+	eng.set_player_connected("p2", true)
+	var p2_cards: Array = eng._players[1]["cards"] as Array
+	(p2_cards[0] as Dictionary)["revealed"] = true
+	(p2_cards[1] as Dictionary)["revealed"] = true
+	var ver_before_dead_forfeit: int = int(eng.sanitize_for("p1").get("state_version", -1))
+	var f_dead: Dictionary = eng.forfeit_player("p2")
+	assert_true(not bool(f_dead.get("ok", false)), "audit_dead_spectator_forfeit_rejected")
+	assert_true(int(eng.sanitize_for("p1").get("state_version", -1)) == ver_before_dead_forfeit, "audit_dead_forfeit_no_ver_bump")
+
+	# 4. Dead actor during LOSE_CARD (TO_BLOCK) must advance turn cleanly instead of entering zombie BLOCK
+	var eng2: CoupEngine = CoupEngine.new(rng)
+	eng2.start_game([
+		{"id": "p1", "name": "Alice", "is_bot": false},
+		{"id": "p2", "name": "Bob", "is_bot": false},
+		{"id": "p3", "name": "Cara", "is_bot": false},
+	])
+	eng2._players[0]["coins"] = 7
+	(eng2._players[0]["cards"][0] as Dictionary)["role"] = CoupTypes.Role.CAPTAIN
+	(eng2._players[0]["cards"][1] as Dictionary)["role"] = CoupTypes.Role.DUKE
+	(eng2._players[1]["cards"][0] as Dictionary)["role"] = CoupTypes.Role.CONTESSA
+	(eng2._players[2]["cards"][0] as Dictionary)["role"] = CoupTypes.Role.DUKE
+	eng2.declare_action("p1", CoupTypes.ActionType.STEAL, "p2")
+	eng2.challenge("p3") # p3 loses challenge against Captain, enters LOSE_CARD -> resume TO_BLOCK
+	eng2.forfeit_player("p1") # actor dies while p3 is losing card
+	eng2.choose_lose_card("p3", 0)
+	assert_true(eng2.get_phase() != CoupTypes.Phase.BLOCK, "audit_dead_actor_skips_zombie_block")
+
+	# 5. 1-card Assassin challenge loser dies with "eliminated", not false "double_loss"
+	var eng3: CoupEngine = CoupEngine.new(rng)
+	eng3.start_game([
+		{"id": "p1", "name": "Alice", "is_bot": false},
+		{"id": "p2", "name": "Bob", "is_bot": false},
+		{"id": "p3", "name": "Cara", "is_bot": false},
+	])
+	eng3._players[0]["coins"] = 3
+	(eng3._players[0]["cards"][0] as Dictionary)["role"] = CoupTypes.Role.ASSASSIN
+	(eng3._players[1]["cards"][0] as Dictionary)["revealed"] = true
+	(eng3._players[1]["cards"][1] as Dictionary)["role"] = CoupTypes.Role.DUKE
+	eng3.declare_action("p1", CoupTypes.ActionType.ASSASSINATE, "p2")
+	var chal_res: Dictionary = eng3.challenge("p2")
+	var evs: Array = chal_res.get("events", []) as Array
+	var saw_double_loss: bool = false
+	for ev: Variant in evs:
+		if ev is Dictionary and str((ev as Dictionary).get("reason", "")) == "double_loss":
+			saw_double_loss = true
+	assert_true(not saw_double_loss, "audit_no_false_double_loss_on_challenge")
+
+	# 6. Locale dead_tag must not repeat "3/3"
+	assert_true(CoupLocale.t("dead_tag") == "dead", "audit_dead_tag_clean_en")
+	CoupLocale.set_locale("id")
+	assert_true(CoupLocale.t("dead_tag") == "mati", "audit_dead_tag_clean_id")
+	CoupLocale.set_locale("en")
+	return true
+
+
 func _test_full_ui_lifecycle_and_orphans() -> bool:
 	var before_orphans: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 
@@ -388,6 +473,21 @@ func _test_full_ui_lifecycle_and_orphans() -> bool:
 			for ci2: int in range(2):
 				var cv2: CardView = tbl2._local_card_views[ci2]
 				assert_true(cv2.modulate.a > 0.9, "hunt_replay_card_visible_%d" % ci2)
+			# Touch-drag ScrollContainer fix + layer order above AnimatorLayer
+			assert_true(not tbl2._chat_log.scroll_active and tbl2._chat_log.mouse_filter == Control.MOUSE_FILTER_PASS, "audit_chat_scroll_touch_pass")
+			assert_true(not tbl2._ledger_log.scroll_active and tbl2._ledger_log.mouse_filter == Control.MOUSE_FILTER_PASS, "audit_ledger_scroll_touch_pass")
+			assert_true(tbl2._chat_drawer.z_index > tbl2._animator.z_index, "audit_drawer_above_animator")
+			# Outgoing GameTableScreen cleanup disconnects net signals cleanly
+			tbl2.cleanup_before_exit()
+			assert_true(not net.state_received.is_connected(tbl2._on_state_received), "audit_gametable_disconnects_net")
+
+		# LAN client Play Again must dismiss Game Over modal before mounting LanLobby
+		modals.show_rules_cheat_sheet()
+		_main_inst._in_solo_mode = false
+		_main_inst._on_play_again()
+		for _i: int in range(16):
+			await create_timer(0.03).timeout
+		assert_true(not modals.visible, "audit_lan_play_again_hides_modal")
 
 	var ac: Node = _main_inst.get_node_or_null("AudioController")
 	if ac != null and ac.has_method("stop_all"):

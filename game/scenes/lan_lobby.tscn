@@ -130,6 +130,7 @@ placeholder_text = "192.168.x.x"
 custom_minimum_size = Vector2(82, 48)
 layout_mode = 2
 text = "7777"
+virtual_keyboard_type = 2
 
 [node name="JoinIpButton" type="Button" parent="SafeMargin/VBox/Columns/LeftPanel/VBox/JoinBox/ManualRow"]
 custom_minimum_size = Vector2(116, 48)
@@ -143,6 +144,7 @@ text = "Available LAN Rooms"
 [node name="RoomsScroll" type="ScrollContainer" parent="SafeMargin/VBox/Columns/LeftPanel/VBox/JoinBox"]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
 [node name="RoomsList" type="VBoxContainer" parent="SafeMargin/VBox/Columns/LeftPanel/VBox/JoinBox/RoomsScroll"]
 layout_mode = 2
@@ -170,6 +172,7 @@ text = "Players  •  0 / 6"
 [node name="SeatsScroll" type="ScrollContainer" parent="SafeMargin/VBox/Columns/RightPanel/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
 [node name="SeatsList" type="VBoxContainer" parent="SafeMargin/VBox/Columns/RightPanel/VBox/SeatsScroll"]
 layout_mode = 2

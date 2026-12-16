@@ -31,7 +31,7 @@ void fragment() {
 	vec3 base_rgb = mix(tex.rgb, grey, desaturate_amount);
 
 	float n = use_noise_tex ? texture(noise_tex, UV * vec2(1.3, 1.8)).r : smooth_noise(UV);
-	float edge = step(dissolve_amount, n);
+	float edge = step(dissolve_amount * 1.02, n);
 	float ember = smoothstep(dissolve_amount - 0.09, dissolve_amount, n) * (1.0 - step(dissolve_amount + 0.025, n));
 	vec3 final_rgb = mix(base_rgb, burn_color.rgb, ember * step(0.01, dissolve_amount));
 	COLOR = vec4(final_rgb, tex.a * edge) * COLOR;

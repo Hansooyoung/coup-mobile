@@ -144,6 +144,8 @@ func set_player_connected(player_id: String, connected_flag: bool) -> bool:
 	if bool(player.get("connected", true)) == connected_flag:
 		return false
 	player["connected"] = connected_flag
+	_step_events.clear()
+	_commit_events()
 	_state_version += 1
 	return true
 
@@ -542,6 +544,9 @@ func challenge(challenger_id: String) -> Dictionary:
 	var eligible: Array[String] = _get_eligible_responders()
 	if not (challenger_id in eligible):
 		return _fail("You cannot challenge right now")
+	var passed_raw: Array = _pending.get("passed_ids", []) as Array
+	if challenger_id in passed_raw:
+		return _fail("Already responded")
 
 	var challenger: Dictionary = _find_player(challenger_id)
 	var challenger_stats: Dictionary = _stats[challenger_id]
@@ -773,6 +778,9 @@ func block(blocker_id: String, role: int) -> Dictionary:
 	var eligible: Array[String] = _get_eligible_responders()
 	if not (blocker_id in eligible):
 		return _fail("You cannot block this action")
+	var passed_raw: Array = _pending.get("passed_ids", []) as Array
+	if blocker_id in passed_raw:
+		return _fail("Already responded")
 
 	var action: int = int(_pending["action"])
 	if not _CT.is_valid_blocker_role(action, role):
@@ -933,6 +941,8 @@ func forfeit_player(player_id: String) -> Dictionary:
 		_state_version += 1
 		_commit_events()
 		return _ok()
+	if not _is_player_alive(player):
+		return _fail("Player is already eliminated")
 
 	var cards: Array = player["cards"] as Array
 	for idx: int in range(cards.size()):
@@ -1182,6 +1192,11 @@ func _check_all_passed() -> void:
 
 
 func _move_to_block_phase_or_finish() -> void:
+	var actor_id: String = str(_pending.get("actor_id", ""))
+	var actor: Dictionary = _find_player(actor_id)
+	if actor.is_empty() or not _is_player_alive(actor):
+		_advance_turn()
+		return
 	var action: int = int(_pending["action"])
 	var target_id: String = str(_pending.get("target_id", ""))
 	if _CT.is_block_target_only(action):
@@ -1290,6 +1305,7 @@ func _resolve_unblocked_action() -> void:
 			})
 			_emit_event({"tag": "sfx", "name": "cardShove1"})
 			_loss_queue.append(target_id)
+			_pending["assassinate_strike_live"] = true
 			_pending["resume_after_loss"] = "NEXT_TURN"
 			_process_loss_queue()
 		_:
@@ -1452,7 +1468,7 @@ func _reveal_card(player: Dictionary, card_index: int, auto_lost: bool) -> void:
 			"actor_id": pid,
 		})
 		_emit_event({"tag": "sfx", "name": "bong_001"})
-		if bool(_pending.get("double_loss_candidate", false)) and pid == str(_pending.get("target_id", "")):
+		if bool(_pending.get("double_loss_candidate", false)) and bool(_pending.get("assassinate_strike_live", false)) and pid == str(_pending.get("target_id", "")):
 			_emit_event({
 				"tag": "toast",
 				"actor_id": pid,

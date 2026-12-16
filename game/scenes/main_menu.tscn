@@ -123,6 +123,8 @@ theme_override_constants/separation = 4
 [node name="ProfileNameLabel" type="Label" parent="SafeMargin/Columns/LeftCol/ProfileCard/HBox/InfoCol"]
 layout_mode = 2
 text = "Player"
+text_overrun_behavior = 3
+clip_text = true
 
 [node name="ProfileMetaLabel" type="Label" parent="SafeMargin/Columns/LeftCol/ProfileCard/HBox/InfoCol"]
 layout_mode = 2

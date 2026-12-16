@@ -103,6 +103,13 @@ var _was_local_turn: bool = false
 var _unread_chat_count: int = 0
 var _bot_chat_timer: Timer
 var _bot_speed_mult: float = 1.0
+var _bg_paused: bool = false
+var _last_timer_sec: int = -1
+var _last_timer_danger: int = -1
+var _last_ledger_sig: String = ""
+var _action_submitted_ver: int = -1
+var _has_real_chat: bool = false
+var _emote_btns: Array[Array] = []
 
 
 static func get_opponent_seat_rects(opp_count: int, safe_size: Vector2 = Vector2(1248.0, 702.0)) -> Array[Rect2]:
@@ -110,9 +117,10 @@ static func get_opponent_seat_rects(opp_count: int, safe_size: Vector2 = Vector2
 
 
 func _ready() -> void:
-	theme = MedievalTheme.build_global_theme()
+	if theme == null:
+		theme = MedievalTheme.build_global_theme()
 	_bot_rng.randomize()
-	UiLayoutHelper.attach_safe_area(_safe_margin, 16, 8, 16, 10)
+	UiLayoutHelper.attach_safe_area(_safe_margin, 16, 8, 16, 14)
 	_hud_root.resized.connect(_relayout_seats)
 
 	_treasury_dish.texture = MedievalTheme.get_tex("res://assets/arena/treasury_dish.png")
@@ -166,7 +174,64 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	cleanup_before_exit()
 	CoupLocale.unregister_listener(_apply_locale_texts)
+
+
+func cleanup_before_exit() -> void:
+	if _bot_timer != null:
+		_bot_timer.stop()
+	if _bot_chat_timer != null:
+		_bot_chat_timer.stop()
+	if _net != null:
+		if _net.state_received.is_connected(_on_state_received):
+			_net.state_received.disconnect(_on_state_received)
+		if _net.action_rejected.is_connected(_on_action_rejected):
+			_net.action_rejected.disconnect(_on_action_rejected)
+		if _net.chat_message_received.is_connected(_on_chat_message_received):
+			_net.chat_message_received.disconnect(_on_chat_message_received)
+		if _net.host_disconnected.is_connected(_on_host_disconnected):
+			_net.host_disconnected.disconnect(_on_host_disconnected)
+	if _modals != null:
+		if _modals.pass_chosen.is_connected(_on_modal_pass):
+			_modals.pass_chosen.disconnect(_on_modal_pass)
+		if _modals.challenge_chosen.is_connected(_on_modal_challenge):
+			_modals.challenge_chosen.disconnect(_on_modal_challenge)
+		if _modals.block_chosen.is_connected(_on_modal_block):
+			_modals.block_chosen.disconnect(_on_modal_block)
+		if _modals.lose_card_chosen.is_connected(_on_modal_lose_card):
+			_modals.lose_card_chosen.disconnect(_on_modal_lose_card)
+		if _modals.exchange_chosen.is_connected(_on_modal_exchange):
+			_modals.exchange_chosen.disconnect(_on_modal_exchange)
+		if _modals.settings_closed.is_connected(_on_modals_settings_closed):
+			_modals.settings_closed.disconnect(_on_modals_settings_closed)
+
+
+func set_background_paused(paused: bool) -> void:
+	_bg_paused = paused
+	if _bot_timer != null:
+		_bot_timer.paused = paused
+	if _bot_chat_timer != null:
+		_bot_chat_timer.paused = paused
+
+
+func handle_back_action() -> bool:
+	if _pending_target_action >= 0:
+		_pending_target_action = -1
+		_animator.set_target_beam(Vector2.ZERO, Vector2.ZERO, false)
+		_target_hint_lbl.visible = false
+		_render_state(_current_state)
+		return true
+	if _chat_drawer.visible:
+		_chat_drawer.visible = false
+		return true
+	if _ledger_drawer.visible:
+		_ledger_drawer.visible = false
+		return true
+	if _emote_popover.visible:
+		_emote_popover.visible = false
+		return true
+	return false
 
 
 func _apply_locale_texts() -> void:
@@ -207,6 +272,17 @@ func _apply_locale_texts() -> void:
 			ab.text = CoupLocale.t(str(action_keys[act_id]))
 
 	_last_banner_text = ""
+	_last_local_cards_sig = ""
+	_last_ledger_sig = ""
+	for pair: Array in _emote_btns:
+		var eb: Button = pair[0] as Button
+		if is_instance_valid(eb):
+			eb.text = CoupLocale.t(str(pair[1]))
+	if _pending_target_action >= 0:
+		_target_hint_lbl.text = CoupLocale.t("target_hint", [CoupLocale.action_name(_pending_target_action)])
+	if not _has_real_chat and _chat_log != null:
+		_chat_log.clear()
+		_chat_log.append_text("[color=#9EA7B5]%s[/color]\n" % CoupLocale.t("chat_intro"))
 	if not _current_state.is_empty():
 		_render_state(_current_state)
 	else:
@@ -218,13 +294,25 @@ func _apply_locale_texts() -> void:
 
 
 func _process(delta: float) -> void:
-	if not visible:
+	if not visible or _bg_paused:
 		return
+	var kb_h: int = DisplayServer.virtual_keyboard_get_height() if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) else 0
+	if _chat_drawer.visible and _chat_input.has_focus() and kb_h > 0:
+		var shift_y: float = -minf(float(kb_h) * 0.45, 220.0)
+		_chat_drawer.offset_top = -125.0 + shift_y
+		_chat_drawer.offset_bottom = 125.0 + shift_y
+	elif _chat_drawer.offset_top != -125.0:
+		_chat_drawer.offset_top = -125.0
+		_chat_drawer.offset_bottom = 125.0
+
+	var dt: float = minf(delta, 0.25)
 	if _interrupt_active:
-		_interrupt_remaining = maxf(0.0, _interrupt_remaining - delta)
+		_interrupt_remaining = maxf(0.0, _interrupt_remaining - dt)
 		_timer_bar.value = _interrupt_remaining
 		var rsec: int = ceili(_interrupt_remaining)
-		_turn_timer_lbl.text = "%ds" % rsec
+		if rsec != _last_timer_sec:
+			_last_timer_sec = rsec
+			_turn_timer_lbl.text = "%ds" % rsec
 		if _interrupt_remaining <= 3.0 and _interrupt_remaining > 0.0:
 			if rsec != _last_warn_tick_sec:
 				_last_warn_tick_sec = rsec
@@ -232,11 +320,15 @@ func _process(delta: float) -> void:
 					_audio.play_sfx("timer_tick")
 			var blink: float = 0.65 + 0.35 * sin(Time.get_ticks_msec() * 0.015)
 			_timer_bar.modulate = Color(1.0, blink, blink, 1.0)
-			_turn_timer_lbl.add_theme_color_override("font_color", MedievalTheme.COL_CRIMSON)
+			if _last_timer_danger != 1:
+				_last_timer_danger = 1
+				_turn_timer_lbl.add_theme_color_override("font_color", MedievalTheme.COL_CRIMSON)
 		else:
 			_last_warn_tick_sec = -1
 			_timer_bar.modulate = Color.WHITE
-			_turn_timer_lbl.add_theme_color_override("font_color", MedievalTheme.COL_GOLD)
+			if _last_timer_danger != 0:
+				_last_timer_danger = 0
+				_turn_timer_lbl.add_theme_color_override("font_color", MedievalTheme.COL_GOLD)
 
 		if _interrupt_remaining <= 0.0:
 			var ver: int = int(_current_state.get("state_version", -1))
@@ -246,10 +338,12 @@ func _process(delta: float) -> void:
 				if _net != null:
 					_net.send_pass_reaction()
 	elif _action_timer_active:
-		_action_remaining = maxf(0.0, _action_remaining - delta)
+		_action_remaining = maxf(0.0, _action_remaining - dt)
 		_action_timer_bar.value = _action_remaining
 		var asec: int = ceili(_action_remaining)
-		_turn_timer_lbl.text = "%ds" % asec
+		if asec != _last_timer_sec:
+			_last_timer_sec = asec
+			_turn_timer_lbl.text = "%ds" % asec
 		if _action_remaining <= 3.0 and _action_remaining > 0.0:
 			if asec != _last_warn_tick_sec:
 				_last_warn_tick_sec = asec
@@ -257,12 +351,16 @@ func _process(delta: float) -> void:
 					_audio.play_sfx("timer_tick")
 			var ablink: float = 0.65 + 0.35 * sin(Time.get_ticks_msec() * 0.015)
 			_action_timer_bar.modulate = Color(1.0, ablink, ablink, 1.0)
-			_turn_timer_lbl.add_theme_color_override("font_color", MedievalTheme.COL_CRIMSON)
+			if _last_timer_danger != 1:
+				_last_timer_danger = 1
+				_turn_timer_lbl.add_theme_color_override("font_color", MedievalTheme.COL_CRIMSON)
 		else:
 			if _action_remaining > 3.0:
 				_last_warn_tick_sec = -1
 			_action_timer_bar.modulate = Color.WHITE
-			_turn_timer_lbl.add_theme_color_override("font_color", MedievalTheme.COL_PARCHMENT)
+			if _last_timer_danger != 2:
+				_last_timer_danger = 2
+				_turn_timer_lbl.add_theme_color_override("font_color", MedievalTheme.COL_PARCHMENT)
 
 		if _action_remaining <= 0.0:
 			var aver: int = int(_current_state.get("state_version", -1))
@@ -313,6 +411,11 @@ func _reset_match_visuals() -> void:
 	_action_timer_active = false
 	_last_turn_chime_ver = -1
 	_last_warn_tick_sec = -1
+	_last_timer_sec = -1
+	_last_timer_danger = -1
+	_last_ledger_sig = ""
+	_action_submitted_ver = -1
+	_has_real_chat = false
 	_prev_local_coins = -1
 	_was_local_turn = false
 	_timer_bar.visible = false
@@ -432,7 +535,7 @@ func _make_action_btn(act_id: int, label_text: String, variant: String) -> Butto
 
 
 func _on_state_received(state: Dictionary) -> void:
-	if state.is_empty():
+	if not is_inside_tree() or is_queued_for_deletion() or state.is_empty():
 		return
 	var ver: int = int(state.get("state_version", -1))
 	var is_new_ver: bool = (ver != _last_state_version)
@@ -441,6 +544,7 @@ func _on_state_received(state: Dictionary) -> void:
 
 	if is_new_ver:
 		_pending_target_action = -1
+		_action_submitted_ver = -1
 		_animator.set_target_beam(Vector2.ZERO, Vector2.ZERO, false)
 		_target_hint_lbl.visible = false
 
@@ -707,7 +811,8 @@ func _update_action_buttons(state: Dictionary, lp: Dictionary, is_my_turn: bool)
 		if str(p.get("id", "")) != local_id and bool(p.get("alive", false)) and int(p.get("coins", 0)) >= 1:
 			has_steal_target = true
 			break
-	var can_act: bool = (phase == CoupTypes.Phase.ACTION) and is_my_turn and alive
+	var cur_ver: int = int(state.get("state_version", -1))
+	var can_act: bool = (phase == CoupTypes.Phase.ACTION) and is_my_turn and alive and (_action_submitted_ver != cur_ver)
 	var forced_coup: bool = coins >= CoupTypes.MANDATORY_COUP_COINS
 
 	for act_var: Variant in _action_buttons.keys():
@@ -737,12 +842,18 @@ func _update_chronicle(state: Dictionary, name_lookup: Dictionary = {}) -> void:
 
 func _on_action_btn_pressed(action: int) -> void:
 	_play_click()
+	_emote_popover.visible = false
+	_chat_drawer.visible = false
+	_ledger_drawer.visible = false
 	if CoupTypes.action_requires_target(action):
 		_pending_target_action = action
 		_target_hint_lbl.text = CoupLocale.t("target_hint", [CoupLocale.action_name(action)])
 		_target_hint_lbl.visible = true
 		_render_state(_current_state)
 		return
+	_action_submitted_ver = int(_current_state.get("state_version", -1))
+	for btn_var: Variant in _action_buttons.values():
+		(btn_var as Button).disabled = true
 	if _net != null:
 		_net.send_declare_action(action, "")
 
@@ -756,6 +867,9 @@ func _on_seat_targeted(target_id: String) -> void:
 	var from_pos: Vector2 = _local_avatar_tex.global_position + _local_avatar_tex.size * 0.5
 	_animator.set_target_beam(from_pos, to_pos, true)
 	_pending_target_action = -1
+	_action_submitted_ver = int(_current_state.get("state_version", -1))
+	for btn_var: Variant in _action_buttons.values():
+		(btn_var as Button).disabled = true
 	_target_hint_lbl.visible = false
 	_net.send_declare_action(act, target_id)
 
@@ -809,6 +923,8 @@ func _on_modal_exchange(keep_indices: Array[int]) -> void:
 
 
 func _on_action_rejected(reason: String) -> void:
+	_action_submitted_ver = -1
+	_render_state(_current_state)
 	if _audio != null:
 		_audio.play_sfx("error")
 	_animator.push_toast(reason, "warn")
@@ -1063,6 +1179,8 @@ func _find_bot_needing_step(state: Dictionary) -> String:
 
 
 func _on_bot_timer_timeout() -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
 	if _net != null and _net.is_host_node():
 		_net.step_bot_once(_bot_rng)
 
@@ -1131,21 +1249,23 @@ func _build_social_bar_and_chat() -> void:
 		_ledger_drawer.visible = false
 	)
 
-	var emotes: Array[String] = ["Bluff!", "Trust?", "Nice!", "Wait", "Uh oh", "GG!"]
-	for em: String in emotes:
+	var emotes: Array[String] = ["emote_bluff", "emote_trust", "emote_nice", "emote_wait", "emote_uhoh", "emote_gg"]
+	_emote_btns.clear()
+	for em_key: String in emotes:
 		var eb: Button = Button.new()
-		eb.text = em
+		eb.text = CoupLocale.t(em_key)
 		eb.custom_minimum_size = Vector2(72.0, 48.0)
 		eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		MedievalTheme.style_button(eb, "slate", 12)
-		var captured_em: String = em
+		var captured_key: String = em_key
 		eb.pressed.connect(func() -> void:
 			_play_click()
 			_emote_popover.visible = false
 			if _net != null:
-				_net.send_chat_message(captured_em, true)
+				_net.send_chat_message(CoupLocale.t(captured_key), true)
 		)
 		_emote_grid.add_child(eb)
+		_emote_btns.append([eb, em_key])
 
 	MedievalTheme.style_button(_speed_btn, "slate", 14, false, true, 16)
 	_speed_btn.pressed.connect(func() -> void:
@@ -1215,11 +1335,16 @@ func _update_claim_ledger(state: Dictionary, name_lookup: Dictionary) -> void:
 	_ledger_dead_lbl.text = CoupLocale.t("dead_cards_prefix") + (" · ".join(role_parts) if not role_parts.is_empty() else CoupLocale.t("dead_none"))
 
 	var log_arr: Array = state.get("action_log", []) as Array
+	var ledger_sig: String = "%s|%d|%s" % [CoupLocale.get_locale(), log_arr.size(), _ledger_dead_lbl.text]
+	if ledger_sig == _last_ledger_sig:
+		return
+	_last_ledger_sig = ledger_sig
 	_ledger_log.clear()
 	if log_arr.is_empty():
 		_ledger_log.append_text("[color=#9EA7B5]%s[/color]\n" % CoupLocale.t("no_claims"))
 		return
 	var start_idx: int = maxi(0, log_arr.size() - 24)
+	var lines: PackedStringArray = PackedStringArray()
 	for idx: int in range(log_arr.size() - 1, start_idx - 1, -1):
 		var entry: Dictionary = log_arr[idx] as Dictionary
 		var turn_num: int = int(entry.get("turn", 0))
@@ -1237,7 +1362,8 @@ func _update_claim_ledger(state: Dictionary, name_lookup: Dictionary) -> void:
 			col = "#D6B678"
 		elif etype == "lose_card" or etype == "forfeit":
 			col = "#C78080"
-		_ledger_log.append_text("[color=#9EA7B5]T%d[/color] [color=%s]%s[/color]%s\n" % [turn_num, col, summary, dead_warn])
+		lines.append("[color=#9EA7B5]T%d[/color] [color=%s]%s[/color]%s" % [turn_num, col, summary, dead_warn])
+	_ledger_log.append_text("\n".join(lines) + "\n")
 
 
 func _on_send_chat_pressed() -> void:
@@ -1250,6 +1376,9 @@ func _on_send_chat_pressed() -> void:
 
 
 func _on_chat_message_received(sender_id: String, sender_name: String, text: String, is_emote: bool) -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	_has_real_chat = true
 	var local_id: String = _net.get_local_player_id() if _net != null else "p1"
 	var anchor: Vector2 = _player_center_pos(sender_id)
 	_animator.play_speech_bubble(anchor, sender_name, text, is_emote, sender_id == local_id)
@@ -1288,16 +1417,17 @@ func _maybe_schedule_bot_chat_reply(player_text: String) -> void:
 	var bid: String = str(responder.get("id", ""))
 	var bname: String = str(responder.get("name", "Bot"))
 	var lower_txt: String = player_text.to_lower()
-	var replies: Array[String] = ["Let's see...", "Interesting move.", "Watch your coins!", "Careful now."]
-	if "bluff" in lower_txt:
-		replies = ["100% legit!", "Dare to challenge?", "Never bluffing.", "Try me!"]
-	elif "trust" in lower_txt:
-		replies = ["No promises!", "Maybe...", "Keep dreaming!", "Deal, for now."]
-	elif "nice" in lower_txt:
-		replies = ["Thanks!", "Just getting started.", "Cheers!"]
-	elif "uh oh" in lower_txt or "wait" in lower_txt:
-		replies = ["Too late!", "Uh oh indeed!", "Pick wisely."]
-	var chosen: String = replies[_bot_rng.randi_range(0, replies.size() - 1)]
+	var is_id: bool = (CoupLocale.get_locale() == "id")
+	var replies: Array = ["Lihat nanti...", "Langkah menarik.", "Jaga koinmu!", "Hati-hati."] if is_id else ["Let's see...", "Interesting move.", "Watch your coins!", "Careful now."]
+	if "bluff" in lower_txt or "gertak" in lower_txt:
+		replies = ["100% asli!", "Berani tantang?", "Nggak gertak.", "Coba aja!"] if is_id else ["100% legit!", "Dare to challenge?", "Never bluffing.", "Try me!"]
+	elif "trust" in lower_txt or "yakin" in lower_txt:
+		replies = ["Nggak janji!", "Mungkin...", "Jangan harap!", "Sepakat, sementara."] if is_id else ["No promises!", "Maybe...", "Keep dreaming!", "Deal, for now."]
+	elif "nice" in lower_txt or "mantap" in lower_txt:
+		replies = ["Makasih!", "Baru pemanasan.", "Sip!"] if is_id else ["Thanks!", "Just getting started.", "Cheers!"]
+	elif "uh oh" in lower_txt or "wait" in lower_txt or "tunggu" in lower_txt or "gawat" in lower_txt:
+		replies = ["Telat!", "Gawat beneran!", "Pilih yang bener."] if is_id else ["Too late!", "Uh oh indeed!", "Pick wisely."]
+	var chosen: String = str(replies[_bot_rng.randi_range(0, replies.size() - 1)])
 	for conn: Dictionary in _bot_chat_timer.timeout.get_connections():
 		_bot_chat_timer.timeout.disconnect(conn["callable"] as Callable)
 	_bot_chat_timer.timeout.connect(func() -> void:

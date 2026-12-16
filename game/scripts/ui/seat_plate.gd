@@ -27,6 +27,10 @@ var _mini_cards: Array[CardView] = []
 var _was_alive: bool = true
 var _prev_coins: int = -1
 var _pulse_tween: Tween
+var _coin_tween: Tween
+var _elim_tween: Tween
+var _sb_normal: StyleBoxFlat
+var _sb_active: StyleBoxFlat
 var _thinking_active: bool = false
 var _think_accum: float = 0.0
 var _think_step: int = 0
@@ -37,7 +41,11 @@ var _is_current_turn: bool = false
 func _ready() -> void:
 	pivot_offset = size * 0.5
 	resized.connect(func() -> void: pivot_offset = size * 0.5)
-	_plate_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("seat", 12.0, 8.0))
+	_sb_normal = MedievalTheme.make_panel_box("seat", 12.0, 8.0) as StyleBoxFlat
+	_sb_active = MedievalTheme.make_panel_box("seat", 12.0, 8.0) as StyleBoxFlat
+	_sb_active.border_color = MedievalTheme.COL_CRIMSON
+	_sb_active.set_border_width_all(2)
+	_plate_panel.add_theme_stylebox_override("panel", _sb_normal)
 	MedievalTheme.style_label(_name_label, 15, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH, 0)
 	MedievalTheme.style_label(_thinking_label, 15, MedievalTheme.COL_GOLD, MedievalTheme.FONT_UI_BOLD_PATH, 0)
 	MedievalTheme.style_label(_coin_label, 17, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH, 0)
@@ -57,11 +65,12 @@ func _ready() -> void:
 		_mini_cards.append(cv)
 
 	_target_btn.pressed.connect(func() -> void:
+		scale = Vector2.ONE
 		if _target_selectable and not player_id.is_empty():
 			seat_targeted.emit(player_id)
 	)
 	_target_btn.mouse_entered.connect(func() -> void:
-		if _target_selectable:
+		if _target_selectable and not DisplayServer.is_touchscreen_available():
 			scale = Vector2(1.05, 1.05)
 	)
 	_target_btn.mouse_exited.connect(func() -> void:
@@ -102,9 +111,11 @@ func update_from_player(pdata: Dictionary, is_current_turn: bool, is_host_seat: 
 		_coin_label.pivot_offset = _coin_label.size * 0.5
 		_coin_label.scale = Vector2(1.32, 1.32)
 		_coin_label.modulate = MedievalTheme.COL_GOLD if coin_delta > 0 else MedievalTheme.COL_CRIMSON
-		var ctw: Tween = create_tween().set_parallel(true)
-		ctw.tween_property(_coin_label, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		ctw.tween_property(_coin_label, "modulate", Color.WHITE, 0.35)
+		if _coin_tween != null and _coin_tween.is_valid():
+			_coin_tween.kill()
+		_coin_tween = create_tween().set_parallel(true)
+		_coin_tween.tween_property(_coin_label, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_coin_tween.tween_property(_coin_label, "modulate", Color.WHITE, 0.35)
 	_prev_coins = coins
 
 	if not connected and not is_bot:
@@ -141,6 +152,8 @@ func update_from_player(pdata: Dictionary, is_current_turn: bool, is_host_seat: 
 
 	_target_selectable = target_selectable and alive
 	_target_btn.disabled = not _target_selectable
+	if not _target_selectable:
+		scale = Vector2.ONE
 	_target_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _target_selectable else Control.CURSOR_ARROW
 	_target_reticle.visible = _target_selectable
 	_elim_overlay.visible = not alive
@@ -177,11 +190,7 @@ func _update_turn_pulse(active: bool) -> void:
 		_pulse_tween.kill()
 		_pulse_tween = null
 	_plate_panel.modulate = Color.WHITE
-	var box: StyleBoxFlat = MedievalTheme.make_panel_box("seat", 12.0, 8.0) as StyleBoxFlat
-	if active:
-		box.border_color = MedievalTheme.COL_CRIMSON
-		box.set_border_width_all(2)
-	_plate_panel.add_theme_stylebox_override("panel", box)
+	_plate_panel.add_theme_stylebox_override("panel", _sb_active if active else _sb_normal)
 	if not active:
 		return
 	_pulse_tween = create_tween().set_loops()
@@ -190,8 +199,10 @@ func _update_turn_pulse(active: bool) -> void:
 
 
 func _play_elimination_fx() -> void:
+	if _elim_tween != null and _elim_tween.is_valid():
+		_elim_tween.kill()
 	_elim_overlay.modulate.a = 0.0
 	_elim_icon.scale = Vector2(2.0, 2.0)
-	var t: Tween = create_tween().set_parallel(true)
-	t.tween_property(_elim_overlay, "modulate:a", 1.0, 0.28)
-	t.tween_property(_elim_icon, "scale", Vector2.ONE, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_elim_tween = create_tween().set_parallel(true)
+	_elim_tween.tween_property(_elim_overlay, "modulate:a", 1.0, 0.28)
+	_elim_tween.tween_property(_elim_icon, "scale", Vector2.ONE, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

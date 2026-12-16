@@ -11,6 +11,10 @@ var _beam_serial: int = 0
 
 var _toast_queue: Array[Dictionary] = []
 var _toast_busy: bool = false
+var _beam_poly: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _banner_tween: Tween
+var _shake_tween: Tween
+var _shake_rest_positions: Dictionary = {}
 
 
 func _ready() -> void:
@@ -48,7 +52,10 @@ func _draw() -> void:
 	var perp: Vector2 = Vector2(-unit.y, unit.x) * 8.0
 	var tip: Vector2 = local_to
 	var base: Vector2 = local_to - unit * 16.0
-	draw_colored_polygon(PackedVector2Array([tip, base + perp, base - perp]), MedievalTheme.COL_GOLD)
+	_beam_poly[0] = tip
+	_beam_poly[1] = base + perp
+	_beam_poly[2] = base - perp
+	draw_colored_polygon(_beam_poly, MedievalTheme.COL_GOLD)
 
 
 func set_target_beam(from_global: Vector2, to_global: Vector2, active: bool) -> void:
@@ -172,11 +179,13 @@ func play_coup_stamp(target_pos: Vector2, shake_node: Control = null) -> void:
 
 
 func show_banner_unfurl(banner_panel: Control, label: Label, text: String) -> void:
+	if _banner_tween != null and _banner_tween.is_valid():
+		_banner_tween.kill()
 	label.text = text
 	banner_panel.pivot_offset = banner_panel.size * 0.5
 	banner_panel.scale = Vector2(0.45, 0.85)
-	var tw: Tween = create_tween()
-	tw.tween_property(banner_panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_banner_tween = create_tween()
+	_banner_tween.tween_property(banner_panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func push_toast(text: String, tone: String = "info") -> void:
@@ -210,21 +219,31 @@ func play_victory_confetti(origin: Vector2) -> void:
 		p.scale_amount_max = 0.42 if confetti_tex != null else 8.0
 		p.color = col
 		add_child(p)
-		get_tree().create_timer(2.2).timeout.connect(func() -> void:
+		var ctw: Tween = create_tween()
+		ctw.tween_interval(2.2)
+		ctw.tween_callback(func() -> void:
 			if is_instance_valid(p):
 				p.queue_free()
 		)
 
 
 func play_shake(node: Control, intensity: float = 8.0, duration: float = 0.25) -> void:
-	var base_pos: Vector2 = node.position
-	var tw: Tween = create_tween()
+	if not is_instance_valid(node):
+		return
+	var nid: int = node.get_instance_id()
+	if not _shake_rest_positions.has(nid):
+		_shake_rest_positions[nid] = node.position
+	var base_pos: Vector2 = _shake_rest_positions[nid] as Vector2
+	if _shake_tween != null and _shake_tween.is_valid():
+		_shake_tween.kill()
+	node.position = base_pos
+	_shake_tween = create_tween()
 	var steps: int = 6
 	for i: int in range(steps):
 		var decay: float = 1.0 - float(i) / float(steps)
 		var off: Vector2 = Vector2(randf_range(-intensity, intensity), randf_range(-intensity, intensity)) * decay
-		tw.tween_property(node, "position", base_pos + off, duration / float(steps))
-	tw.tween_property(node, "position", base_pos, 0.04)
+		_shake_tween.tween_property(node, "position", base_pos + off, duration / float(steps))
+	_shake_tween.tween_property(node, "position", base_pos, 0.04)
 
 
 func _drain_next_toast() -> void:
@@ -238,6 +257,8 @@ func _drain_next_toast() -> void:
 	toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lbl: Label = Label.new()
 	lbl.text = str(item.get("text", ""))
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.custom_minimum_size = Vector2(minf(460.0, maxf(240.0, size.x - 80.0)), 0.0)
 	var tone: String = str(item.get("tone", "info"))
 	var col: Color = MedievalTheme.COL_CRIMSON if tone == "warn" else MedievalTheme.COL_INK
 	MedievalTheme.style_label(lbl, 15, col, MedievalTheme.FONT_UI_BOLD_PATH)
@@ -246,7 +267,11 @@ func _drain_next_toast() -> void:
 	add_child(toast_panel)
 
 	toast_panel.reset_size()
-	var w: float = maxf(260.0, toast_panel.size.x)
+	var max_w: float = maxf(260.0, size.x - 48.0)
+	if toast_panel.size.x > max_w:
+		toast_panel.custom_minimum_size.x = max_w
+		toast_panel.reset_size()
+	var w: float = clampf(toast_panel.size.x, 260.0, max_w)
 	var toast_y_start: float = maxf(180.0, size.y - 284.0)
 	var toast_y_end: float = maxf(168.0, size.y - 296.0)
 	toast_panel.position = Vector2((size.x - w) * 0.5, toast_y_start)
@@ -360,7 +385,9 @@ func play_action_declaration(from_pos: Vector2, to_pos: Vector2, action: int, ro
 	if to_pos != Vector2.ZERO and from_pos.distance_to(to_pos) > 20.0:
 		set_target_beam(from_pos, to_pos, true)
 		var captured_serial: int = _beam_serial
-		get_tree().create_timer(0.85).timeout.connect(func() -> void:
+		var btw: Tween = create_tween()
+		btw.tween_interval(0.85)
+		btw.tween_callback(func() -> void:
 			if is_inside_tree() and _beam_serial == captured_serial:
 				set_target_beam(Vector2.ZERO, Vector2.ZERO, false)
 		)
@@ -584,7 +611,9 @@ func _spawn_burst_particles(center_global: Vector2, color: Color, amount: int) -
 	p.scale_amount_max = 0.36 if spark_tex != null else 6.0
 	p.color = color
 	add_child(p)
-	get_tree().create_timer(0.8).timeout.connect(func() -> void:
+	var ptw: Tween = create_tween()
+	ptw.tween_interval(0.8)
+	ptw.tween_callback(func() -> void:
 		if is_instance_valid(p):
 			p.queue_free()
 	)

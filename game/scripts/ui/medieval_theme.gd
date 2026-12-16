@@ -26,13 +26,13 @@ const HUMAN_AVATARS: Array[String] = ["bard", "knight", "merchant", "alchemist"]
 
 
 static func get_font(path: String) -> Font:
-	if ResourceLoader.exists(path):
+	if ResourceLoader.has_cached(path) or ResourceLoader.exists(path):
 		return load(path) as Font
 	return ThemeDB.fallback_font
 
 
 static func get_tex(path: String) -> Texture2D:
-	if ResourceLoader.exists(path):
+	if ResourceLoader.has_cached(path) or ResourceLoader.exists(path):
 		return load(path) as Texture2D
 	return null
 

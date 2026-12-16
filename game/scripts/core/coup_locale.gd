@@ -116,7 +116,7 @@ const STRINGS: Dictionary = {
 		"claim_history": "Claim History",
 		"dead_cards_prefix": "Dead Cards: ",
 		"dead_none": "None yet",
-		"dead_tag": "3/3 dead!",
+		"dead_tag": "dead",
 		"no_claims": "No claims logged yet.",
 		"act_income": "Income (+1)",
 		"act_foreign_aid": "Foreign Aid (+2)",
@@ -195,6 +195,15 @@ const STRINGS: Dictionary = {
 		"act_name_exchange": "Exchange",
 		"player_label": "Player",
 		"offline_label": "Offline",
+		"act_fallback": "Action",
+		"disconnected_err": "Disconnected from host.",
+		"emote_bluff": "Bluff!",
+		"emote_trust": "Trust?",
+		"emote_nice": "Nice!",
+		"emote_wait": "Wait",
+		"emote_uhoh": "Uh oh",
+		"emote_gg": "GG!",
+		"exposed_hint": "Exposed: %s",
 	},
 	"id": {
 		"tagline": "Gertak  •  Deduksi  •  Pemain Terakhir Menang",
@@ -298,7 +307,7 @@ const STRINGS: Dictionary = {
 		"claim_history": "Riwayat Klaim",
 		"dead_cards_prefix": "Kartu Mati: ",
 		"dead_none": "Belum ada",
-		"dead_tag": "3/3 mati!",
+		"dead_tag": "mati",
 		"no_claims": "Belum ada klaim tercatat.",
 		"act_income": "Income (+1)",
 		"act_foreign_aid": "Bantuan (+2)",
@@ -377,6 +386,15 @@ const STRINGS: Dictionary = {
 		"act_name_exchange": "Tukar Kartu",
 		"player_label": "Pemain",
 		"offline_label": "Offline",
+		"act_fallback": "Aksi",
+		"disconnected_err": "Terputus dari host.",
+		"emote_bluff": "Gertak!",
+		"emote_trust": "Yakin?",
+		"emote_nice": "Mantap!",
+		"emote_wait": "Tunggu",
+		"emote_uhoh": "Gawat",
+		"emote_gg": "GG!",
+		"exposed_hint": "Terbuka: %s",
 	},
 }
 
@@ -553,7 +571,7 @@ static func action_name(act: int) -> String:
 		CoupTypes.ActionType.EXCHANGE:
 			return t("act_name_exchange")
 		_:
-			return "Action"
+			return t("act_fallback")
 
 
 static func role_action(role_id: int) -> String:
