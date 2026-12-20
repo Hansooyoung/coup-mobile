@@ -246,7 +246,7 @@ func start_game(player_specs: Array[Dictionary]) -> Dictionary:
 	})
 	_emit_event({
 		"tag": "toast",
-		"text": "Match started — %d players" % total_players,
+		"text": "Match started (%d players)" % total_players,
 		"reason": "game_start",
 	})
 
@@ -359,7 +359,7 @@ func declare_action(actor_id: String, action: int, target_id: String = "") -> Di
 	if action == _CT.ActionType.INCOME:
 		action_summary = "%s takes Income, +1 coin" % str(actor["name"])
 	elif action == _CT.ActionType.FOREIGN_AID:
-		action_summary = "%s seeks Foreign Aid" % str(actor["name"])
+		action_summary = "%s requests Foreign Aid" % str(actor["name"])
 	elif action == _CT.ActionType.COUP:
 		action_summary = "%s launches Coup on %s" % [str(actor["name"]), _player_name(resolved_target)]
 	elif claimed_role != _CT.ROLE_HIDDEN:
@@ -634,7 +634,7 @@ func challenge(challenger_id: String) -> Dictionary:
 				_emit_event({
 					"tag": "toast",
 					"actor_id": actor_id,
-					"text": "%s caught bluffing Assassin — 3 coins refunded" % str(actor["name"]),
+					"text": "%s caught bluffing Assassin. 3 coins refunded" % str(actor["name"]),
 					"reason": "assassinate_refund",
 				})
 			else:
@@ -720,7 +720,7 @@ func challenge(challenger_id: String) -> Dictionary:
 				"tag": "toast",
 				"actor_id": str(_pending["actor_id"]),
 				"target_id": blocker_id,
-				"text": "Assassinate blocked by %s with %s — 3 coins lost" % [str(blocker["name"]), _CT.get_role_name(block_role)],
+				"text": "%s blocked Assassinate with %s. 3 coins lost" % [str(blocker["name"]), _CT.get_role_name(block_role)],
 				"reason": "coins_lost_blocked",
 			})
 		else:
@@ -1526,7 +1526,7 @@ func _finish_game() -> void:
 		_emit_event({
 			"tag": "toast",
 			"actor_id": _winner_id,
-			"text": "%s wins the table!" % winner_name,
+			"text": "%s wins the match!" % winner_name,
 			"reason": "game_over",
 		})
 	_state_version += 1

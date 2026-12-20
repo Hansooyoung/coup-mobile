@@ -30,7 +30,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.086, 0.106, 0.133, 1.0)
+color = Color(0.05, 0.06, 0.085, 0.20)
 
 [node name="SafeMargin" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -167,7 +167,7 @@ theme_override_constants/separation = 12
 
 [node name="SeatsTitle" type="Label" parent="SafeMargin/VBox/Columns/RightPanel/VBox"]
 layout_mode = 2
-text = "Players  •  0 / 6"
+text = "Players (0/6)"
 
 [node name="SeatsScroll" type="ScrollContainer" parent="SafeMargin/VBox/Columns/RightPanel/VBox"]
 layout_mode = 2

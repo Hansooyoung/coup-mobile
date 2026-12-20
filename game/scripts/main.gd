@@ -85,6 +85,8 @@ func _handle_android_back() -> void:
 	elif _active_screen is LanLobbyScreen:
 		(_active_screen as LanLobbyScreen).handle_back_action()
 	elif _active_screen is MainMenuScreen:
+		if (_active_screen as MainMenuScreen).handle_back_action():
+			return
 		get_tree().quit()
 
 
@@ -96,7 +98,6 @@ func _show_main_menu(animate: bool = true) -> void:
 	menu.bind_audio(_audio)
 	menu.solo_start_requested.connect(_on_solo_start)
 	menu.lan_lobby_requested.connect(_on_open_lan_lobby)
-	menu.rules_requested.connect(func() -> void: _modals.show_rules_cheat_sheet())
 	menu.settings_requested.connect(func() -> void: _modals.show_settings_modal(true))
 	_swap_screen(menu, animate, func() -> void: _audio.play_bgm("menu", true))
 

@@ -1,7 +1,7 @@
 class_name AudioController
 extends Node
 
-## Manages Medieval BGM crossfades, Challenge/Coup bus ducking (-6 dB), and SFX playback.
+## Manages BGM smooth crossfades, Challenge/Coup bus ducking (-6 dB), pitch-varied multi-variant SFX pools, and focus pause.
 
 const BUS_BGM: StringName = &"BGM"
 const BUS_SFX: StringName = &"SFX"
@@ -16,6 +16,8 @@ const BGM_TRACKS: Dictionary = {
 
 const SFX_PATHS: Dictionary = {
 	"click": "res://assets/audio/sfx/sfx_wood_click.wav",
+	"toggle": "res://assets/audio/sfx/switch1.wav",
+	"back": "res://assets/audio/sfx/back_001.wav",
 	"ui_hover": "res://assets/audio/sfx/rollover1.wav",
 	"card_deal": "res://assets/audio/sfx/cardSlide1.wav",
 	"card_place": "res://assets/audio/sfx/cardPlace1.wav",
@@ -41,6 +43,18 @@ const SFX_PATHS: Dictionary = {
 	"error": "res://assets/audio/sfx/error_001.wav",
 }
 
+const SFX_VARIANTS: Dictionary = {
+	"click": ["res://assets/audio/sfx/sfx_wood_click.wav", "res://assets/audio/sfx/click1.wav"],
+	"toggle": ["res://assets/audio/sfx/switch1.wav", "res://assets/audio/sfx/select_001.wav"],
+	"coin": ["res://assets/audio/sfx/chipLay1.wav", "res://assets/audio/sfx/chipLay2.wav", "res://assets/audio/sfx/chipsHandle1.wav"],
+	"card_place": ["res://assets/audio/sfx/cardPlace1.wav", "res://assets/audio/sfx/cardPlace2.wav"],
+}
+
+const PITCH_JITTER_KEYS: Array[String] = [
+	"click", "toggle", "ui_hover", "card_deal", "card_place", "card_slain",
+	"card_shove", "coin", "coin_refund", "chip_handle", "coins_stack", "scroll_open",
+]
+
 var _bgm_player: AudioStreamPlayer
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _bgm_cache: Dictionary = {}
@@ -48,12 +62,15 @@ var _sfx_cache: Dictionary = {}
 var _sfx_idx: int = 0
 var _current_track: String = ""
 var _duck_tween: Tween
+var _bgm_fade_tween: Tween
 var _muted_bgm: bool = false
 var _muted_sfx: bool = false
 var _app_paused: bool = false
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	_rng.randomize()
 	for k: Variant in BGM_TRACKS.keys():
 		var p: String = str(BGM_TRACKS[k])
 		if ResourceLoader.exists(p):
@@ -61,11 +78,16 @@ func _ready() -> void:
 	for k: Variant in SFX_PATHS.keys():
 		var p: String = str(SFX_PATHS[k])
 		if ResourceLoader.exists(p):
-			_sfx_cache[str(k)] = load(p)
+			_sfx_cache[p] = load(p)
+	for vk: Variant in SFX_VARIANTS.keys():
+		for vp: Variant in (SFX_VARIANTS[vk] as Array):
+			var sp: String = str(vp)
+			if not _sfx_cache.has(sp) and ResourceLoader.exists(sp):
+				_sfx_cache[sp] = load(sp)
 	_bgm_player = AudioStreamPlayer.new()
 	_bgm_player.bus = BUS_BGM
 	add_child(_bgm_player)
-	for i: int in range(6):
+	for i: int in range(8):
 		var p: AudioStreamPlayer = AudioStreamPlayer.new()
 		p.bus = BUS_SFX
 		add_child(p)
@@ -76,6 +98,9 @@ func stop_all() -> void:
 	if _duck_tween != null and _duck_tween.is_valid():
 		_duck_tween.kill()
 		_duck_tween = null
+	if _bgm_fade_tween != null and _bgm_fade_tween.is_valid():
+		_bgm_fade_tween.kill()
+		_bgm_fade_tween = null
 	if _bgm_player != null:
 		_bgm_player.stop()
 		_bgm_player.stream = null
@@ -99,6 +124,10 @@ func play_bgm(track_key: String, loop_track: bool = true) -> void:
 	if _duck_tween != null and _duck_tween.is_valid():
 		_duck_tween.kill()
 		_duck_tween = null
+	if _bgm_fade_tween != null and _bgm_fade_tween.is_valid():
+		_bgm_fade_tween.kill()
+		_bgm_fade_tween = null
+
 	var stream: AudioStream = _bgm_cache.get(track_key, null) as AudioStream
 	if stream == null:
 		var path: String = str(BGM_TRACKS.get(track_key, ""))
@@ -117,23 +146,52 @@ func play_bgm(track_key: String, loop_track: bool = true) -> void:
 		else:
 			wav.loop_end = 0
 	_bgm_player.stream = stream
-	_bgm_player.volume_db = 0.0
-	_bgm_player.play()
+	if loop_track and not _current_track.is_empty():
+		_bgm_player.volume_db = -12.0
+		_bgm_player.play()
+		_bgm_fade_tween = create_tween()
+		_bgm_fade_tween.tween_property(_bgm_player, "volume_db", 0.0, 0.28)
+	else:
+		_bgm_player.volume_db = 0.0
+		_bgm_player.play()
 	_current_track = track_key
 
 
+func _resolve_sfx_stream(sfx_key: String) -> AudioStream:
+	var path: String = ""
+	if SFX_VARIANTS.has(sfx_key):
+		var pool: Array = SFX_VARIANTS[sfx_key] as Array
+		if not pool.is_empty():
+			path = str(pool[_rng.randi_range(0, pool.size() - 1)])
+	if path.is_empty():
+		path = str(SFX_PATHS.get(sfx_key, ""))
+	if path.is_empty():
+		return null
+	var cached: AudioStream = _sfx_cache.get(path, null) as AudioStream
+	if cached != null:
+		return cached
+	if not ResourceLoader.exists(path):
+		return null
+	cached = load(path) as AudioStream
+	if cached != null:
+		_sfx_cache[path] = cached
+	return cached
+
+
 func play_sfx(sfx_key: String, duck_bgm: bool = false) -> void:
-	var stream: AudioStream = _sfx_cache.get(sfx_key, null) as AudioStream
-	if stream == null:
-		var path: String = str(SFX_PATHS.get(sfx_key, ""))
-		if path.is_empty() or not ResourceLoader.exists(path):
-			return
-		stream = load(path) as AudioStream
-		if stream != null:
-			_sfx_cache[sfx_key] = stream
+	var stream: AudioStream = _resolve_sfx_stream(sfx_key)
+	if stream == null or _sfx_pool.is_empty():
+		return
 	var player: AudioStreamPlayer = _sfx_pool[_sfx_idx]
 	_sfx_idx = (_sfx_idx + 1) % _sfx_pool.size()
 	player.stream = stream
+	player.pitch_scale = _rng.randf_range(0.95, 1.07) if sfx_key in PITCH_JITTER_KEYS else 1.0
+	if sfx_key == "ui_hover":
+		player.volume_db = -8.0
+	elif sfx_key == "card_slain" or sfx_key == "coup_stamp" or sfx_key == "sword_clash":
+		player.volume_db = 1.5
+	else:
+		player.volume_db = 0.0
 	player.play()
 	if duck_bgm:
 		duck_bgm_momentarily()

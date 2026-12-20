@@ -63,8 +63,9 @@ func _ready() -> void:
 
 	var bg: ColorRect = ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color("#141920")
+	MedievalTheme.apply_clean_backdrop(bg, false)
 	add_child(bg)
+	MedievalTheme.add_court_frame_overlay(self, 16.0, 1)
 
 	var root_vbox: VBoxContainer = VBoxContainer.new()
 	root_vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -83,7 +84,7 @@ func _ready() -> void:
 	_mode_lbl = Label.new()
 	_mode_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_mode_lbl.text = "Loading Game"
-	MedievalTheme.style_label(_mode_lbl, 18, MedievalTheme.COL_PARCHMENT, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(_mode_lbl, 21, MedievalTheme.COL_GOLD, MedievalTheme.FONT_DISPLAY_PATH, 2, true)
 	root_vbox.add_child(_mode_lbl)
 
 	# 5-card interactive fan stage (crayon art stays strictly on cards)
@@ -97,15 +98,16 @@ func _ready() -> void:
 	var fan_offsets: Array[Vector2] = [Vector2(68.0, 26.0), Vector2(118.0, 16.0), Vector2(236.0, 16.0), Vector2(286.0, 26.0)]
 	for i: int in range(4):
 		var fb: TextureRect = TextureRect.new()
-		fb.texture = back_tex
+		fb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		fb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		fb.custom_minimum_size = Vector2(104.0, 146.0)
 		fb.size = Vector2(104.0, 146.0)
 		fb.pivot_offset = Vector2(52.0, 73.0)
 		fb.position = fan_offsets[i]
 		fb.rotation_degrees = fan_angles[i]
 		fb.modulate = Color(0.84, 0.84, 0.86, 0.85)
-		fb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		fb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		fb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fb.texture = back_tex
 		_fan_stage.add_child(fb)
 		_fan_backs.append(fb)
 
@@ -140,7 +142,7 @@ func _ready() -> void:
 
 	_role_title = Label.new()
 	_role_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	MedievalTheme.style_label(_role_title, 18, MedievalTheme.COL_CRIMSON, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(_role_title, 22, MedievalTheme.COL_GOLD, MedievalTheme.FONT_DISPLAY_PATH, 2, true)
 	lore_box.add_child(_role_title)
 
 	_tip_lbl = Label.new()
@@ -165,7 +167,7 @@ func _ready() -> void:
 	_progress_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_progress_bar.max_value = 100.0
 	_progress_bar.value = 0.0
-	MedievalTheme.style_progress_bar(_progress_bar, MedievalTheme.COL_CRIMSON)
+	MedievalTheme.style_progress_bar(_progress_bar, MedievalTheme.COL_MINT)
 	bar_row.add_child(_progress_bar)
 
 	_pct_lbl = Label.new()
@@ -315,8 +317,10 @@ func _flip_to_next_role(with_sfx: bool) -> void:
 
 func _apply_spotlight_role(idx: int) -> void:
 	var row: Array = SPOTLIGHT_ROLES[idx]
-	_center_card.texture = MedievalTheme.get_card_texture(int(row[0]), true)
+	var role_id: int = int(row[0])
+	_center_card.texture = MedievalTheme.get_card_texture(role_id, true)
 	_role_title.text = str(row[1])
+	MedievalTheme.style_label(_role_title, 22, MedievalTheme.get_role_color(role_id), MedievalTheme.FONT_DISPLAY_PATH, 2, true)
 	_tip_lbl.text = CoupLocale.t(str(row[2]))
 
 

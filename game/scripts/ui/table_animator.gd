@@ -46,7 +46,7 @@ func _draw() -> void:
 	while d < dist - 14.0:
 		var p0: Vector2 = local_from + unit * d
 		var p1: Vector2 = local_from + unit * minf(d + dash_len, dist - 12.0)
-		draw_line(p0, p1, Color(0.85, 0.72, 0.48, 0.92), 3.5, true)
+		draw_line(p0, p1, MedievalTheme.COL_MINT_BRIGHT, 3.5, true)
 		d += step
 
 	var perp: Vector2 = Vector2(-unit.y, unit.x) * 8.0
@@ -55,7 +55,7 @@ func _draw() -> void:
 	_beam_poly[0] = tip
 	_beam_poly[1] = base + perp
 	_beam_poly[2] = base - perp
-	draw_colored_polygon(_beam_poly, MedievalTheme.COL_GOLD)
+	draw_colored_polygon(_beam_poly, MedievalTheme.COL_MINT)
 
 
 func set_target_beam(from_global: Vector2, to_global: Vector2, active: bool) -> void:
@@ -136,7 +136,7 @@ func play_block_shield(pos: Vector2) -> void:
 	_spawn_burst_particles(pos, MedievalTheme.COL_GOLD, 16)
 
 
-func play_dagger_strike(from_pos: Vector2, to_pos: Vector2) -> void:
+func play_dagger_strike(from_pos: Vector2, to_pos: Vector2, shake_node: Control = null) -> void:
 	var blade_tex: Texture2D = MedievalTheme.get_vfx_tex("dagger_blade")
 	if blade_tex == null:
 		blade_tex = MedievalTheme.get_action_icon(CoupTypes.ActionType.ASSASSINATE)
@@ -145,7 +145,7 @@ func play_dagger_strike(from_pos: Vector2, to_pos: Vector2) -> void:
 	var dagger: TextureRect = _make_fx_sprite(blade_tex, Vector2(64.0, 64.0), from_pos)
 	dagger.rotation = (to_pos - from_pos).angle() + PI * 0.25
 	var tw: Tween = create_tween()
-	tw.tween_property(dagger, "global_position", to_pos - Vector2(32.0, 32.0), 0.26).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	tw.tween_property(dagger, "global_position", to_pos - Vector2(32.0, 32.0), 0.24).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func() -> void:
 		var slash_tex: Texture2D = MedievalTheme.get_vfx_tex("slash_arc")
 		if slash_tex != null:
@@ -153,10 +153,12 @@ func play_dagger_strike(from_pos: Vector2, to_pos: Vector2) -> void:
 			slash.rotation = randf_range(-0.35, 0.35)
 			slash.scale = Vector2(0.65, 0.65)
 			var stw: Tween = create_tween().set_parallel(true)
-			stw.tween_property(slash, "scale", Vector2(1.22, 1.22), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			stw.tween_property(slash, "scale", Vector2(1.26, 1.26), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			stw.tween_property(slash, "modulate:a", 0.0, 0.24).set_delay(0.06)
 			stw.chain().tween_callback(slash.queue_free)
 		_spawn_burst_particles(to_pos, MedievalTheme.COL_CRIMSON, 18)
+		if shake_node != null:
+			play_shake(shake_node, 6.0, 0.20)
 		dagger.queue_free()
 	)
 
@@ -197,7 +199,7 @@ func push_toast(text: String, tone: String = "info") -> void:
 
 
 func play_victory_confetti(origin: Vector2) -> void:
-	var colors: Array[Color] = [MedievalTheme.COL_GOLD, MedievalTheme.COL_CRIMSON, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.COL_MOSS]
+	var colors: Array[Color] = [MedievalTheme.COL_GOLD, MedievalTheme.COL_MINT, MedievalTheme.COL_CRIMSON, MedievalTheme.COL_CYAN, MedievalTheme.COL_PARCHMENT_LIGHT]
 	var confetti_tex: Texture2D = MedievalTheme.get_vfx_tex("confetti_wax")
 	for col: Color in colors:
 		var p: CPUParticles2D = CPUParticles2D.new()
@@ -253,14 +255,15 @@ func _drain_next_toast() -> void:
 	_toast_busy = true
 	var item: Dictionary = _toast_queue.pop_front() as Dictionary
 	var toast_panel: PanelContainer = PanelContainer.new()
-	toast_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("parchment", 20.0, 10.0))
+	var t_col: Color = MedievalTheme.COL_CRIMSON if str(item.get("tone", "info")) == "warn" else (MedievalTheme.COL_MINT if str(item.get("tone", "info")) == "good" else MedievalTheme.COL_GOLD)
+	toast_panel.add_theme_stylebox_override("panel", MedievalTheme.make_pill_box(Color(0.095, 0.125, 0.172, 0.96), t_col, 2, 12, 20.0, 10.0))
 	toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lbl: Label = Label.new()
 	lbl.text = str(item.get("text", ""))
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl.custom_minimum_size = Vector2(minf(460.0, maxf(240.0, size.x - 80.0)), 0.0)
 	var tone: String = str(item.get("tone", "info"))
-	var col: Color = MedievalTheme.COL_CRIMSON if tone == "warn" else MedievalTheme.COL_INK
+	var col: Color = Color("#F28B95") if tone == "warn" else (MedievalTheme.COL_MINT_BRIGHT if tone == "good" else MedievalTheme.COL_PARCHMENT_LIGHT)
 	MedievalTheme.style_label(lbl, 15, col, MedievalTheme.FONT_UI_BOLD_PATH)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_panel.add_child(lbl)
@@ -313,21 +316,21 @@ func play_action_declaration(from_pos: Vector2, to_pos: Vector2, action: int, ro
 			callout_line = CoupLocale.t("callout_tax")
 		CoupTypes.ActionType.STEAL:
 			var s_lbl: String = CoupLocale.t("callout_steal")
-			callout_line = "%s -> %s" % [s_lbl, target_name] if not target_name.is_empty() else s_lbl
+			callout_line = CoupLocale.t("callout_target_fmt", [s_lbl, target_name]) if not target_name.is_empty() else s_lbl
 		CoupTypes.ActionType.ASSASSINATE:
 			var a_lbl: String = CoupLocale.action_name(action)
-			callout_line = "%s -> %s" % [a_lbl, target_name] if not target_name.is_empty() else a_lbl
+			callout_line = CoupLocale.t("callout_target_fmt", [a_lbl, target_name]) if not target_name.is_empty() else a_lbl
 		CoupTypes.ActionType.EXCHANGE:
 			callout_line = CoupLocale.t("callout_exchange")
 		CoupTypes.ActionType.COUP:
 			var c_lbl: String = CoupLocale.t("callout_coup")
-			callout_line = "%s -> %s" % [c_lbl, target_name] if not target_name.is_empty() else c_lbl
+			callout_line = CoupLocale.t("callout_target_fmt", [c_lbl, target_name]) if not target_name.is_empty() else c_lbl
 
+	var accent_col: Color = MedievalTheme.COL_CRIMSON if (action == CoupTypes.ActionType.ASSASSINATE or action == CoupTypes.ActionType.COUP) else (MedievalTheme.get_role_color(role) if role >= 0 else MedievalTheme.COL_MINT)
+	var is_danger: bool = (action == CoupTypes.ActionType.ASSASSINATE or action == CoupTypes.ActionType.COUP)
 	var pill: PanelContainer = PanelContainer.new()
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pstyle: StyleBoxFlat = MedievalTheme.make_panel_box("parchment" if action != CoupTypes.ActionType.ASSASSINATE and action != CoupTypes.ActionType.COUP else "seat", 14.0, 8.0) as StyleBoxFlat
-	pstyle.border_color = MedievalTheme.COL_CRIMSON if (action == CoupTypes.ActionType.ASSASSINATE or action == CoupTypes.ActionType.COUP) else MedievalTheme.COL_GOLD
-	pstyle.set_border_width_all(2)
+	var pstyle: StyleBoxFlat = MedievalTheme.make_pill_box(Color(0.105, 0.137, 0.184, 0.96), accent_col, 2, 12, 14.0, 8.0)
 	pill.add_theme_stylebox_override("panel", pstyle)
 
 	var hbox: HBoxContainer = HBoxContainer.new()
@@ -343,7 +346,7 @@ func play_action_declaration(from_pos: Vector2, to_pos: Vector2, action: int, ro
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if role < 0:
-			ic.modulate = MedievalTheme.COL_INK if action != CoupTypes.ActionType.COUP else MedievalTheme.COL_CRIMSON
+			ic.modulate = MedievalTheme.COL_PARCHMENT_LIGHT if not is_danger else Color("#F28B95")
 		hbox.add_child(ic)
 
 	var txt_col: VBoxContainer = VBoxContainer.new()
@@ -354,14 +357,13 @@ func play_action_declaration(from_pos: Vector2, to_pos: Vector2, action: int, ro
 	if not actor_name.is_empty():
 		var who: Label = Label.new()
 		who.text = actor_name
-		var who_col: Color = MedievalTheme.COL_INK_SOFT if (action != CoupTypes.ActionType.ASSASSINATE and action != CoupTypes.ActionType.COUP) else MedievalTheme.COL_GOLD
+		var who_col: Color = MedievalTheme.COL_GOLD if not is_danger else Color("#F28B95")
 		MedievalTheme.style_label(who, 11, who_col, MedievalTheme.FONT_UI_MED_PATH)
 		txt_col.add_child(who)
 
 	var act_lbl: Label = Label.new()
 	act_lbl.text = callout_line
-	var lbl_col: Color = MedievalTheme.COL_INK if (action != CoupTypes.ActionType.ASSASSINATE and action != CoupTypes.ActionType.COUP) else MedievalTheme.COL_PARCHMENT_LIGHT
-	MedievalTheme.style_label(act_lbl, 14, lbl_col, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(act_lbl, 14, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
 	txt_col.add_child(act_lbl)
 
 	add_child(pill)
@@ -396,13 +398,11 @@ func play_action_declaration(from_pos: Vector2, to_pos: Vector2, action: int, ro
 func play_seat_badge(anchor_global: Vector2, text: String, tone: String = "slate") -> void:
 	var pill: PanelContainer = PanelContainer.new()
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pstyle: StyleBoxFlat = MedievalTheme.make_panel_box("seat", 10.0, 4.0) as StyleBoxFlat
-	pstyle.set_corner_radius_all(12)
-	pstyle.border_color = MedievalTheme.COL_CRIMSON if tone == "crimson" else Color("#4C5A6D")
+	var pstyle: StyleBoxFlat = MedievalTheme.make_pill_box(MedievalTheme.COL_WOOD_DARK, MedievalTheme.COL_CRIMSON if tone == "crimson" else MedievalTheme.COL_MINT, 2, 12, 12.0, 5.0)
 	pill.add_theme_stylebox_override("panel", pstyle)
 	var lbl: Label = Label.new()
 	lbl.text = text
-	MedievalTheme.style_label(lbl, 12, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(lbl, 13, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH, 1)
 	pill.add_child(lbl)
 	add_child(pill)
 	pill.reset_size()
@@ -424,10 +424,7 @@ func play_seat_badge(anchor_global: Vector2, text: String, tone: String = "slate
 func play_speech_bubble(anchor_global: Vector2, sender_name: String, text: String, is_emote: bool = false, is_local: bool = false) -> void:
 	var bubble: PanelContainer = PanelContainer.new()
 	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bstyle: StyleBoxFlat = MedievalTheme.make_panel_box("parchment" if is_emote else "seat", 12.0, 7.0) as StyleBoxFlat
-	bstyle.set_corner_radius_all(12)
-	bstyle.border_color = MedievalTheme.COL_GOLD if is_emote else Color("#5A687D")
-	bstyle.set_border_width_all(2 if is_emote else 1)
+	var bstyle: StyleBoxFlat = MedievalTheme.make_pill_box(MedievalTheme.COL_PARCHMENT_LIGHT if is_emote else MedievalTheme.COL_WOOD, MedievalTheme.COL_GOLD if is_emote else MedievalTheme.COL_MINT, 2 if is_emote else 1, 14, 13.0, 7.0)
 	bubble.add_theme_stylebox_override("panel", bstyle)
 
 	var v: VBoxContainer = VBoxContainer.new()
@@ -521,7 +518,7 @@ func play_coin_delta_popup(anchor_global: Vector2, delta: int) -> void:
 func play_challenge_spotlight(challenger_name: String, accused_name: String, role: int, bluff_caught: bool, is_block_challenge: bool) -> void:
 	var box: PanelContainer = PanelContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("parchment", 20.0, 14.0))
+	box.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("modal_dark", 22.0, 16.0))
 
 	var hbox: HBoxContainer = HBoxContainer.new()
 	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -554,7 +551,7 @@ func play_challenge_spotlight(challenger_name: String, accused_name: String, rol
 		body.text = CoupLocale.t("spot_caught", [challenger_name, accused_name, role_name])
 	else:
 		body.text = CoupLocale.t("spot_proven", [accused_name, role_name])
-	MedievalTheme.style_label(body, 15, MedievalTheme.COL_INK, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(body, 15, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
 	txt_col.add_child(body)
 
 	var sub: Label = Label.new()
@@ -564,7 +561,7 @@ func play_challenge_spotlight(challenger_name: String, accused_name: String, rol
 		sub.text = CoupLocale.t("spot_block_holds", [challenger_name])
 	else:
 		sub.text = CoupLocale.t("spot_reshuffle", [challenger_name, accused_name])
-	MedievalTheme.style_label(sub, 14, MedievalTheme.COL_INK_SOFT, MedievalTheme.FONT_UI_MED_PATH)
+	MedievalTheme.style_label(sub, 14, MedievalTheme.COL_MUTED_LIGHT, MedievalTheme.FONT_UI_MED_PATH)
 	txt_col.add_child(sub)
 
 	add_child(box)

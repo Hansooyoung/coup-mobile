@@ -29,7 +29,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.086, 0.106, 0.133, 1)
+color = Color(0.067, 0.082, 0.106, 1)
 
 [node name="TableSurface" type="Control" parent="TableShakeRoot"]
 layout_mode = 1
@@ -64,7 +64,7 @@ anchors_preset = 10
 anchor_right = 1.0
 offset_bottom = 48.0
 grow_horizontal = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
 [node name="ExitButton" type="Button" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
 custom_minimum_size = Vector2(88, 48)
@@ -107,10 +107,11 @@ layout_mode = 2
 text = "Chat"
 
 [node name="TurnBadge" type="Label" parent="TableShakeRoot/SafeMargin/HudRoot/TopUtilBar"]
-custom_minimum_size = Vector2(84, 0)
+custom_minimum_size = Vector2(96, 40)
 layout_mode = 2
+size_flags_vertical = 4
 vertical_alignment = 1
-horizontal_alignment = 2
+horizontal_alignment = 1
 text = "Turn 1"
 
 [node name="OpponentsLayer" type="Control" parent="TableShakeRoot/SafeMargin/HudRoot"]
@@ -251,7 +252,7 @@ offset_right = 244.0
 offset_bottom = -22.0
 grow_horizontal = 2
 grow_vertical = 0
-text = "Tap an opponent above to target"
+text = "Select Target"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -525,7 +526,7 @@ text = "Close"
 
 [node name="DeadRolesLabel" type="Label" parent="TableShakeRoot/SafeMargin/HudRoot/LedgerDrawer/VBox"]
 layout_mode = 2
-text = "Exposed Roles: None yet"
+text = "Exposed: None"
 autowrap_mode = 2
 
 [node name="LedgerScroll" type="ScrollContainer" parent="TableShakeRoot/SafeMargin/HudRoot/LedgerDrawer/VBox"]

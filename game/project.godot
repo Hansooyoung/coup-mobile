@@ -11,7 +11,7 @@ config/version="0.1.0-dev"
 config/description="Editorial gouache mobile bluffing card game Coup (2-6 players, AI Bots & 1-Network LAN Multiplayer)"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
-boot_splash/bg_color=Color(0.082, 0.114, 0.149, 1)
+boot_splash/bg_color=Color(0.067, 0.082, 0.106, 1)
 boot_splash/image="res://assets/branding/wordmark.png"
 config/icon="res://assets/branding/app_icon.png"
 
@@ -35,4 +35,4 @@ project/assembly_name="CoupMobile"
 
 renderer/rendering_method="mobile"
 textures/vram_compression/import_etc2_astc=true
-environment/defaults/default_clear_color=Color(0.082, 0.114, 0.149, 1)
+environment/defaults/default_clear_color=Color(0.067, 0.082, 0.106, 1)

@@ -65,11 +65,11 @@ const ROLE_TAGS: Dictionary = {
 }
 
 const ROLE_ACTION_TEXT: Dictionary = {
-	Role.DUKE: "Take 3 coins",
-	Role.ASSASSIN: "Pay 3 coins to burn an enemy card",
-	Role.CAPTAIN: "Steal 2 coins from an enemy",
-	Role.AMBASSADOR: "Draw 2 cards and swap",
-	Role.CONTESSA: "No action on your turn",
+	Role.DUKE: "Tax (+3 coins)",
+	Role.ASSASSIN: "Assassinate (-3 coins)",
+	Role.CAPTAIN: "Steal (+2 coins)",
+	Role.AMBASSADOR: "Swap 2 cards",
+	Role.CONTESSA: "Defense only",
 }
 
 const ROLE_COUNTER_TEXT: Dictionary = {
@@ -77,7 +77,7 @@ const ROLE_COUNTER_TEXT: Dictionary = {
 	Role.ASSASSIN: "Blocked by Contessa",
 	Role.CAPTAIN: "Blocks Steal",
 	Role.AMBASSADOR: "Blocks Steal",
-	Role.CONTESSA: "Blocks Assassination",
+	Role.CONTESSA: "Blocks Assassinate",
 }
 
 const ACTION_NAMES: Dictionary = {

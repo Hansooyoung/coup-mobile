@@ -12,6 +12,7 @@ grow_vertical = 2
 script = ExtResource("1_menu")
 
 [node name="BgRect" type="TextureRect" parent="."]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -23,6 +24,7 @@ expand_mode = 1
 stretch_mode = 6
 
 [node name="CloudsLayer" type="Control" parent="."]
+visible = false
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -31,23 +33,15 @@ grow_horizontal = 2
 mouse_filter = 2
 
 [node name="CloudsA" type="TextureRect" parent="CloudsLayer"]
-modulate = Color(1, 1, 1, 0.72)
-layout_mode = 0
-offset_right = 1280.0
-offset_bottom = 360.0
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 320.0
+grow_horizontal = 2
 mouse_filter = 2
 expand_mode = 1
-stretch_mode = 5
-
-[node name="CloudsB" type="TextureRect" parent="CloudsLayer"]
-modulate = Color(1, 1, 1, 0.72)
-layout_mode = 0
-offset_left = 1280.0
-offset_right = 2560.0
-offset_bottom = 360.0
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
+stretch_mode = 6
 
 [node name="TintOverlay" type="ColorRect" parent="."]
 layout_mode = 1
@@ -57,7 +51,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.086, 0.106, 0.133, 1.0)
+color = Color(0.067, 0.086, 0.118, 1.0)
 
 [node name="SafeMargin" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -66,127 +60,181 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 44
-theme_override_constants/margin_top = 30
-theme_override_constants/margin_right = 44
-theme_override_constants/margin_bottom = 30
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 26
 
-[node name="Columns" type="HBoxContainer" parent="SafeMargin"]
+[node name="HudCanvas" type="Control" parent="SafeMargin"]
 layout_mode = 2
-theme_override_constants/separation = 34
-alignment = 1
+mouse_filter = 2
 
-[node name="LeftCol" type="VBoxContainer" parent="SafeMargin/Columns"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 0.92
+[node name="CenterStack" type="VBoxContainer" parent="SafeMargin/HudCanvas"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 alignment = 1
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
+mouse_filter = 2
 
-[node name="Wordmark" type="TextureRect" parent="SafeMargin/Columns/LeftCol"]
-custom_minimum_size = Vector2(440, 154)
+[node name="Wordmark" type="TextureRect" parent="SafeMargin/HudCanvas/CenterStack"]
+custom_minimum_size = Vector2(342, 108)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="SubtitleBanner" type="PanelContainer" parent="SafeMargin/Columns/LeftCol"]
+[node name="SubtitleLabel" type="Label" parent="SafeMargin/HudCanvas/CenterStack"]
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Bluff, Steal, Survive"
+horizontal_alignment = 1
+
+[node name="CardHeroStage" type="Control" parent="SafeMargin/HudCanvas/CenterStack"]
+custom_minimum_size = Vector2(468, 224)
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="SubtitleLabel" type="Label" parent="SafeMargin/Columns/LeftCol/SubtitleBanner"]
+[node name="RoleLoreBanner" type="PanelContainer" parent="SafeMargin/HudCanvas/CenterStack"]
+custom_minimum_size = Vector2(456, 46)
 layout_mode = 2
-text = "Bluff  •  Deduce  •  Last Player Wins"
+size_flags_horizontal = 4
+
+[node name="RoleLoreLabel" type="Label" parent="SafeMargin/HudCanvas/CenterStack/RoleLoreBanner"]
+layout_mode = 2
+text = "Duke: Tax (+3 coins), Blocks Foreign Aid"
 horizontal_alignment = 1
-
-[node name="ProfileCard" type="PanelContainer" parent="SafeMargin/Columns/LeftCol"]
-layout_mode = 2
-
-[node name="HBox" type="HBoxContainer" parent="SafeMargin/Columns/LeftCol/ProfileCard"]
-layout_mode = 2
-alignment = 1
-theme_override_constants/separation = 14
-
-[node name="AvatarPreview" type="TextureRect" parent="SafeMargin/Columns/LeftCol/ProfileCard/HBox"]
-custom_minimum_size = Vector2(64, 64)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="InfoCol" type="VBoxContainer" parent="SafeMargin/Columns/LeftCol/ProfileCard/HBox"]
-layout_mode = 2
-size_flags_horizontal = 3
-alignment = 1
-theme_override_constants/separation = 4
-
-[node name="ProfileNameLabel" type="Label" parent="SafeMargin/Columns/LeftCol/ProfileCard/HBox/InfoCol"]
-layout_mode = 2
-text = "Player"
+vertical_alignment = 1
 text_overrun_behavior = 3
 clip_text = true
 
-[node name="ProfileMetaLabel" type="Label" parent="SafeMargin/Columns/LeftCol/ProfileCard/HBox/InfoCol"]
+[node name="BtnSpacer" type="Control" parent="SafeMargin/HudCanvas/CenterStack"]
+custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
-text = "Bard  •  English"
+mouse_filter = 2
 
-[node name="ProfileSettingsButton" type="Button" parent="SafeMargin/Columns/LeftCol/ProfileCard/HBox"]
-custom_minimum_size = Vector2(124, 48)
+[node name="ActionRow" type="HBoxContainer" parent="SafeMargin/HudCanvas/CenterStack"]
+layout_mode = 2
+size_flags_horizontal = 4
+alignment = 1
+theme_override_constants/separation = 18
+
+[node name="PlayButton" type="Button" parent="SafeMargin/HudCanvas/CenterStack/ActionRow"]
+custom_minimum_size = Vector2(236, 58)
+layout_mode = 2
+text = "Play"
+
+[node name="SettingsButton" type="Button" parent="SafeMargin/HudCanvas/CenterStack/ActionRow"]
+custom_minimum_size = Vector2(182, 54)
 layout_mode = 2
 size_flags_vertical = 4
 text = "Settings"
 
-[node name="RightCol" type="VBoxContainer" parent="SafeMargin/Columns"]
+[node name="PlayOverlay" type="Control" parent="."]
+visible = false
+z_index = 20
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PlayScrim" type="ColorRect" parent="PlayOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.04, 0.06, 0.74)
+
+[node name="PlayCenter" type="CenterContainer" parent="PlayOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="PlayModalPanel" type="PanelContainer" parent="PlayOverlay/PlayCenter"]
+custom_minimum_size = Vector2(540, 290)
+layout_mode = 2
+
+[node name="PlayModalVBox" type="VBoxContainer" parent="PlayOverlay/PlayCenter/PlayModalPanel"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="PlayModalTitle" type="Label" parent="PlayOverlay/PlayCenter/PlayModalPanel/PlayModalVBox"]
+layout_mode = 2
+text = "Choose Mode"
+horizontal_alignment = 1
+
+[node name="ModeStep" type="VBoxContainer" parent="PlayOverlay/PlayCenter/PlayModalPanel/PlayModalVBox"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="ModeRow" type="HBoxContainer" parent="PlayOverlay/PlayCenter/PlayModalPanel/PlayModalVBox/ModeStep"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="SoloModeButton" type="Button" parent="PlayOverlay/PlayCenter/PlayModalPanel/PlayModalVBox/ModeStep/ModeRow"]
+custom_minimum_size = Vector2(230, 108)
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_stretch_ratio = 1.08
-alignment = 1
+text = "Solo vs AI\nOffline Bots"
 
-[node name="PlayPanel" type="PanelContainer" parent="SafeMargin/Columns/RightCol"]
+[node name="LanModeButton" type="Button" parent="PlayOverlay/PlayCenter/PlayModalPanel/PlayModalVBox/ModeStep/ModeRow"]
+custom_minimum_size = Vector2(230, 108)
 layout_mode = 2
+size_flags_horizontal = 3
+text = "Multiplayer LAN\nLocal Wi-Fi"
 
-[node name="VBox" type="VBoxContainer" parent="SafeMargin/Columns/RightCol/PlayPanel"]
+[node name="ModeCloseButton" type="Button" parent="PlayOverlay/PlayCenter/PlayModalPanel/PlayModalVBox/ModeStep"]
+custom_minimum_size = Vector2(156, 48)
 layout_mode = 2
-theme_override_constants/separation = 14
+size_flags_horizontal = 4
+text = "Close"
 
-[node name="HeaderCourtSize" type="Label" parent="SafeMargin/Columns/RightCol/PlayPanel/VBox"]
+[node name="SoloStep" type="VBoxContainer" parent="PlayOverlay/PlayCenter/PlayModalPanel/PlayModalVBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderCourtSize" type="Label" parent="PlayOverlay/PlayCenter/PlayModalPanel/PlayModalVBox/SoloStep"]
 layout_mode = 2
 text = "Players"
 
-[node name="CountRow" type="HBoxContainer" parent="SafeMargin/Columns/RightCol/PlayPanel/VBox"]
+[node name="CountRow" type="HBoxContainer" parent="PlayOverlay/PlayCenter/PlayModalPanel/PlayModalVBox/SoloStep"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="HeaderBotStyle" type="Label" parent="SafeMargin/Columns/RightCol/PlayPanel/VBox"]
+[node name="HeaderBotStyle" type="Label" parent="PlayOverlay/PlayCenter/PlayModalPanel/PlayModalVBox/SoloStep"]
 layout_mode = 2
 text = "AI Difficulty"
 
-[node name="BotStyleRow" type="HBoxContainer" parent="SafeMargin/Columns/RightCol/PlayPanel/VBox"]
+[node name="BotStyleRow" type="HBoxContainer" parent="PlayOverlay/PlayCenter/PlayModalPanel/PlayModalVBox/SoloStep"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="SoloButton" type="Button" parent="SafeMargin/Columns/RightCol/PlayPanel/VBox"]
-custom_minimum_size = Vector2(0, 56)
+[node name="SoloFooterRow" type="HBoxContainer" parent="PlayOverlay/PlayCenter/PlayModalPanel/PlayModalVBox/SoloStep"]
 layout_mode = 2
-text = "Play Solo"
+theme_override_constants/separation = 12
 
-[node name="LanButton" type="Button" parent="SafeMargin/Columns/RightCol/PlayPanel/VBox"]
-custom_minimum_size = Vector2(0, 50)
+[node name="SoloBackButton" type="Button" parent="PlayOverlay/PlayCenter/PlayModalPanel/PlayModalVBox/SoloStep/SoloFooterRow"]
+custom_minimum_size = Vector2(142, 52)
 layout_mode = 2
-text = "Multiplayer LAN"
+text = "Back"
 
-[node name="UtilRow" type="HBoxContainer" parent="SafeMargin/Columns/RightCol/PlayPanel/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="RulesButton" type="Button" parent="SafeMargin/Columns/RightCol/PlayPanel/VBox/UtilRow"]
-custom_minimum_size = Vector2(0, 48)
+[node name="StartSoloButton" type="Button" parent="PlayOverlay/PlayCenter/PlayModalPanel/PlayModalVBox/SoloStep/SoloFooterRow"]
+custom_minimum_size = Vector2(220, 54)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Rules"
-
-[node name="SettingsButton" type="Button" parent="SafeMargin/Columns/RightCol/PlayPanel/VBox/UtilRow"]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Settings"
+text = "Start Match"

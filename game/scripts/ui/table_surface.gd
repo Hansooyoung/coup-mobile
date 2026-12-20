@@ -1,32 +1,34 @@
 class_name TableSurface
 extends Control
 
-## Modern matte tabletop board drawn behind seats and pot: felt octagon surface, warm brass hairline, center medallion, and phase accent rim.
+## Clean matte charcoal court surface with double-hairline antique brass/mint frame and subtle phase ring.
 
 var _tense_mode: bool = false
 var _pulse: float = 0.0
 var _redraw_accum: float = 0.0
-var _sb_shadow: StyleBoxFlat
-var _sb_rim: StyleBoxFlat
-var _sb_felt: StyleBoxFlat
-var _sb_trim: StyleBoxFlat
+var _sb_tension_rim: StyleBoxFlat
+var _matte_bg: ColorRect
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_sb_shadow = _make_box(Color(0.02, 0.03, 0.05, 0.55), 96)
-	_sb_rim = _make_box(Color("#1C232E"), 94)
-	_sb_felt = _make_box(Color("#131B24"), 84)
-	_sb_trim = StyleBoxFlat.new()
-	_sb_trim.draw_center = false
-	_sb_trim.set_border_width_all(2)
-	_sb_trim.set_corner_radius_all(78)
+	_matte_bg = ColorRect.new()
+	_matte_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_matte_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_matte_bg.show_behind_parent = true
+	MedievalTheme.apply_clean_backdrop(_matte_bg, false)
+	add_child(_matte_bg)
+
+	_sb_tension_rim = StyleBoxFlat.new()
+	_sb_tension_rim.draw_center = false
+	_sb_tension_rim.set_border_width_all(3)
+	_sb_tension_rim.set_corner_radius_all(18)
 	set_process(false)
 
 
 func _process(delta: float) -> void:
 	if _tense_mode:
-		_pulse += delta * 2.4
+		_pulse += delta * 3.0
 		_redraw_accum += delta
 		if _redraw_accum >= 0.042:
 			_redraw_accum = 0.0
@@ -43,28 +45,29 @@ func set_tense_mode(tense: bool) -> void:
 
 
 func _draw() -> void:
-	var board: Rect2 = Rect2(Vector2(170.0, 128.0), Vector2(size.x - 340.0, size.y - 252.0))
-	if board.size.x <= 80.0 or board.size.y <= 80.0:
+	if size.x <= 80.0 or size.y <= 80.0:
 		return
 
-	draw_style_box(_sb_shadow, Rect2(board.position + Vector2(0.0, 8.0), board.size))
-	draw_style_box(_sb_rim, board)
-	var felt_rect: Rect2 = board.grow(-12.0)
-	draw_style_box(_sb_felt, felt_rect)
+	var outer: Rect2 = Rect2(Vector2(14.0, 12.0), size - Vector2(28.0, 24.0))
+	draw_rect(outer, Color(MedievalTheme.COL_GOLD.r, MedievalTheme.COL_GOLD.g, MedievalTheme.COL_GOLD.b, 0.22), false, 1.2)
+	draw_rect(outer.grow(-6.0), Color(MedievalTheme.COL_MINT.r, MedievalTheme.COL_MINT.g, MedievalTheme.COL_MINT.b, 0.12), false, 1.0)
 
-	_sb_trim.border_color = Color(0.722, 0.231, 0.231, 0.45 + 0.25 * sin(_pulse)) if _tense_mode else Color(0.839, 0.714, 0.471, 0.22)
-	draw_style_box(_sb_trim, felt_rect.grow(-6.0))
+	var center: Vector2 = Vector2(size.x * 0.5, size.y * 0.43)
+	var d_w: float = 176.0
+	var d_h: float = 108.0
+	var diamond: PackedVector2Array = PackedVector2Array([
+		center + Vector2(0.0, -d_h),
+		center + Vector2(d_w, 0.0),
+		center + Vector2(0.0, d_h),
+		center + Vector2(-d_w, 0.0),
+		center + Vector2(0.0, -d_h),
+	])
+	draw_polyline(diamond, Color(MedievalTheme.COL_GOLD.r, MedievalTheme.COL_GOLD.g, MedievalTheme.COL_GOLD.b, 0.20), 1.4, true)
 
-	var center: Vector2 = Vector2(size.x * 0.5, 310.0)
-	draw_arc(center, 152.0, 0.0, TAU, 48, Color(0.839, 0.714, 0.471, 0.14 if not _tense_mode else 0.28), 1.5, true)
-	draw_arc(center, 144.0, 0.0, TAU, 48, Color(0.24, 0.31, 0.40, 0.35), 1.0, true)
+	var ring_alpha: float = 0.28 + 0.14 * sin(_pulse) if _tense_mode else 0.14
+	var ring_col: Color = Color(MedievalTheme.COL_CRIMSON.r, MedievalTheme.COL_CRIMSON.g, MedievalTheme.COL_CRIMSON.b, ring_alpha) if _tense_mode else Color(MedievalTheme.COL_MINT.r, MedievalTheme.COL_MINT.g, MedievalTheme.COL_MINT.b, ring_alpha)
+	draw_arc(center, 146.0, 0.0, TAU, 56, ring_col, 2.0 if _tense_mode else 1.2, true)
 
-	draw_line(Vector2(felt_rect.position.x + 28.0, center.y), Vector2(center.x - 166.0, center.y), Color(0.839, 0.714, 0.471, 0.10), 1.0, true)
-	draw_line(Vector2(center.x + 166.0, center.y), Vector2(felt_rect.end.x - 28.0, center.y), Color(0.839, 0.714, 0.471, 0.10), 1.0, true)
-
-
-func _make_box(color: Color, radius: int) -> StyleBoxFlat:
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = color
-	sb.set_corner_radius_all(radius)
-	return sb
+	if _tense_mode:
+		_sb_tension_rim.border_color = Color(MedievalTheme.COL_CRIMSON.r, MedievalTheme.COL_CRIMSON.g, MedievalTheme.COL_CRIMSON.b, 0.42 + 0.22 * sin(_pulse))
+		draw_style_box(_sb_tension_rim, Rect2(Vector2(10.0, 10.0), size - Vector2(20.0, 20.0)))

@@ -38,6 +38,7 @@ const ACTION_TIMEOUT_SEC: float = 23.0
 
 @onready var _local_cards_box: Control = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/CardsAnchor
 @onready var _local_stats_panel: PanelContainer = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/LocalStatsPanel
+@onready var _local_avatar_box: Control = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/AvatarRow
 @onready var _local_avatar_tex: TextureRect = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/AvatarRow/AvatarIcon
 @onready var _local_avatar_frame: TextureRect = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/AvatarRow/AvatarFrame
 @onready var _local_name_lbl: Label = $TableShakeRoot/SafeMargin/HudRoot/BottomDock/LeftHandArea/LocalStatsPanel/VBox/NameLabel
@@ -128,32 +129,33 @@ func _ready() -> void:
 	_deck_card.texture = MedievalTheme.get_tex("res://assets/cards/png/card_back.png")
 	_coin_pouch_tex.texture = MedievalTheme.get_tex("res://assets/ui/coins/coin_pouch.png")
 
-	_banner_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("banner", 26.0, 10.0))
+	_banner_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("banner", 28.0, 9.0))
 
 	MedievalTheme.style_progress_bar(_timer_bar, MedievalTheme.COL_CRIMSON)
 	_timer_bar.max_value = INTERRUPT_TIMEOUT_SEC
 	_timer_bar.step = 0.05
 	_timer_bar.visible = false
 
-	MedievalTheme.style_progress_bar(_action_timer_bar, MedievalTheme.COL_CRIMSON)
+	MedievalTheme.style_progress_bar(_action_timer_bar, MedievalTheme.COL_MINT)
 	_action_timer_bar.max_value = ACTION_TIMEOUT_SEC
 	_action_timer_bar.step = 0.05
 	_action_timer_bar.visible = false
 
-	MedievalTheme.style_label(_banner_lbl, 18, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
-	MedievalTheme.style_label(_treasury_lbl, 13, Color("#A8B2C1"), MedievalTheme.FONT_UI_BOLD_PATH)
-	MedievalTheme.style_label(_deck_lbl, 13, Color("#A8B2C1"), MedievalTheme.FONT_UI_BOLD_PATH)
-	MedievalTheme.style_label(_hand_title_lbl, 13, Color("#A8B2C1"), MedievalTheme.FONT_UI_BOLD_PATH)
-	MedievalTheme.style_label(_turn_badge, 15, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
-	MedievalTheme.style_label(_target_hint_lbl, 16, MedievalTheme.COL_GOLD, MedievalTheme.FONT_UI_BOLD_PATH, 2)
+	MedievalTheme.style_label(_banner_lbl, 19, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_DISPLAY_PATH, 0, true)
+	MedievalTheme.style_label(_treasury_lbl, 14, MedievalTheme.COL_GOLD, MedievalTheme.FONT_UI_BOLD_PATH, 0, true)
+	MedievalTheme.style_label(_deck_lbl, 14, MedievalTheme.COL_MINT_BRIGHT, MedievalTheme.FONT_UI_BOLD_PATH, 0, true)
+	MedievalTheme.style_label(_hand_title_lbl, 13, MedievalTheme.COL_MUTED_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(_turn_badge, 16, MedievalTheme.COL_GOLD, MedievalTheme.FONT_DISPLAY_PATH)
+	_turn_badge.add_theme_stylebox_override("normal", MedievalTheme.make_pill_box(Color("#121720"), Color(MedievalTheme.COL_GOLD.r, MedievalTheme.COL_GOLD.g, MedievalTheme.COL_GOLD.b, 0.72), 2, 10, 12.0, 4.0))
+	MedievalTheme.style_label(_target_hint_lbl, 18, MedievalTheme.COL_MINT_BRIGHT, MedievalTheme.FONT_DISPLAY_PATH, 2, true)
 
-	_local_stats_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 18.0, 14.0))
-	_actions_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 22.0, 16.0))
+	_local_stats_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 16.0, 12.0))
+	_actions_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 20.0, 14.0))
 
-	MedievalTheme.style_label(_local_name_lbl, 16, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
-	MedievalTheme.style_label(_local_coins_lbl, 22, MedievalTheme.COL_GOLD, MedievalTheme.FONT_UI_BOLD_PATH)
-	MedievalTheme.style_label(_chronicle_lbl, 14, Color("#C4BEB3"), MedievalTheme.FONT_UI_MED_PATH)
-	MedievalTheme.style_label(_turn_timer_lbl, 14, MedievalTheme.COL_GOLD, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(_local_name_lbl, 17, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_DISPLAY_PATH)
+	MedievalTheme.style_label(_local_coins_lbl, 24, MedievalTheme.COL_GOLD, MedievalTheme.FONT_DISPLAY_PATH, 0, true)
+	MedievalTheme.style_label(_chronicle_lbl, 14, MedievalTheme.COL_MUTED_LIGHT, MedievalTheme.FONT_UI_MED_PATH)
+	MedievalTheme.style_label(_turn_timer_lbl, 15, MedievalTheme.COL_MINT_BRIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
 
 	_style_top_buttons()
 	_build_local_cards()
@@ -220,16 +222,17 @@ func handle_back_action() -> bool:
 		_pending_target_action = -1
 		_animator.set_target_beam(Vector2.ZERO, Vector2.ZERO, false)
 		_target_hint_lbl.visible = false
+		_play_sfx("back")
 		_render_state(_current_state)
 		return true
 	if _chat_drawer.visible:
-		_chat_drawer.visible = false
+		_set_drawer_visible(_chat_drawer, false, true)
 		return true
 	if _ledger_drawer.visible:
-		_ledger_drawer.visible = false
+		_set_drawer_visible(_ledger_drawer, false, true)
 		return true
 	if _emote_popover.visible:
-		_emote_popover.visible = false
+		_set_drawer_visible(_emote_popover, false, true)
 		return true
 	return false
 
@@ -354,13 +357,19 @@ func _process(delta: float) -> void:
 			if _last_timer_danger != 1:
 				_last_timer_danger = 1
 				_turn_timer_lbl.add_theme_color_override("font_color", MedievalTheme.COL_CRIMSON)
+		elif _action_remaining <= 8.0:
+			_last_warn_tick_sec = -1
+			_action_timer_bar.modulate = Color(1.0, 0.85, 0.45, 1.0)
+			if _last_timer_danger != 3:
+				_last_timer_danger = 3
+				_turn_timer_lbl.add_theme_color_override("font_color", MedievalTheme.COL_GOLD)
 		else:
 			if _action_remaining > 3.0:
 				_last_warn_tick_sec = -1
 			_action_timer_bar.modulate = Color.WHITE
 			if _last_timer_danger != 2:
 				_last_timer_danger = 2
-				_turn_timer_lbl.add_theme_color_override("font_color", MedievalTheme.COL_PARCHMENT)
+				_turn_timer_lbl.add_theme_color_override("font_color", MedievalTheme.COL_MINT_BRIGHT)
 
 		if _action_remaining <= 0.0:
 			var aver: int = int(_current_state.get("state_version", -1))
@@ -447,7 +456,7 @@ func _style_top_buttons() -> void:
 	_exit_btn.icon = MedievalTheme.get_ui_icon("exit")
 	_exit_btn.expand_icon = true
 	_exit_btn.pressed.connect(func() -> void:
-		_play_click()
+		_play_sfx("back")
 		_bot_timer.stop()
 		exit_match_requested.emit()
 	)
@@ -486,8 +495,8 @@ func _build_local_cards() -> void:
 
 func _build_action_buttons() -> void:
 	var gen_specs: Array[Array] = [
-		[CoupTypes.ActionType.INCOME, "Income (+1)", "parchment"],
-		[CoupTypes.ActionType.FOREIGN_AID, "Foreign Aid (+2)", "parchment"],
+		[CoupTypes.ActionType.INCOME, "Income (+1)", "slate"],
+		[CoupTypes.ActionType.FOREIGN_AID, "Foreign Aid (+2)", "slate"],
 		[CoupTypes.ActionType.COUP, "Coup (-7)", "crimson"],
 	]
 	for spec: Array in gen_specs:
@@ -501,7 +510,7 @@ func _build_action_buttons() -> void:
 	_cancel_target_btn.custom_minimum_size = Vector2(116.0, 62.0)
 	MedievalTheme.style_button(_cancel_target_btn, "slate", 15)
 	_cancel_target_btn.pressed.connect(func() -> void:
-		_play_click()
+		_play_sfx("back")
 		_pending_target_action = -1
 		_animator.set_target_beam(Vector2.ZERO, Vector2.ZERO, false)
 		_target_hint_lbl.visible = false
@@ -510,10 +519,10 @@ func _build_action_buttons() -> void:
 	_row_general.add_child(_cancel_target_btn)
 
 	var role_specs: Array[Array] = [
-		[CoupTypes.ActionType.TAX, "Tax (+3)\nDuke", "slate"],
-		[CoupTypes.ActionType.ASSASSINATE, "Assassinate (-3)\nAssassin", "crimson"],
-		[CoupTypes.ActionType.STEAL, "Steal (+2)\nCaptain", "slate"],
-		[CoupTypes.ActionType.EXCHANGE, "Exchange\nAmbassador", "slate"],
+		[CoupTypes.ActionType.TAX, "Tax (+3)\nDuke", "role_duke"],
+		[CoupTypes.ActionType.ASSASSINATE, "Assassinate (-3)\nAssassin", "role_assassin"],
+		[CoupTypes.ActionType.STEAL, "Steal (+2)\nCaptain", "role_captain"],
+		[CoupTypes.ActionType.EXCHANGE, "Exchange\nAmbassador", "role_ambassador"],
 	]
 	for spec: Array in role_specs:
 		var act_id: int = int(spec[0])
@@ -528,7 +537,7 @@ func _make_action_btn(act_id: int, label_text: String, variant: String) -> Butto
 	btn.expand_icon = true
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.custom_minimum_size = Vector2(0.0, 62.0)
-	MedievalTheme.style_button(btn, variant, 14)
+	MedievalTheme.style_button(btn, variant, 15, false, true, 22)
 	btn.pressed.connect(func() -> void: _on_action_btn_pressed(act_id))
 	_action_buttons[act_id] = btn
 	return btn
@@ -628,9 +637,9 @@ func _render_state(state: Dictionary) -> void:
 	if _modals != null:
 		_modals.sync_from_state(state, local_id, name_lookup)
 		if _modals.visible:
-			_emote_popover.visible = false
-			_chat_drawer.visible = false
-			_ledger_drawer.visible = false
+			_set_drawer_visible(_emote_popover, false, false)
+			_set_drawer_visible(_chat_drawer, false, false)
+			_set_drawer_visible(_ledger_drawer, false, false)
 
 
 func _relayout_seats() -> void:
@@ -676,7 +685,7 @@ func _render_local_player(lp: Dictionary, is_my_turn: bool) -> void:
 	var alive: bool = bool(lp.get("alive", true))
 	var active_turn: bool = is_my_turn and alive and int(_current_state.get("phase", 0)) == CoupTypes.Phase.ACTION
 	var frame_state: String = "eliminated" if not alive else ("active" if is_my_turn else "normal")
-	_local_avatar_frame.texture = MedievalTheme.get_avatar_frame(frame_state)
+	MedievalTheme.style_avatar_ring(_local_avatar_frame, _local_avatar_box, frame_state)
 	if active_turn != _was_local_turn:
 		_was_local_turn = active_turn
 		var target_y: float = 26.0 if active_turn else 34.0
@@ -707,7 +716,7 @@ func _render_local_player(lp: Dictionary, is_my_turn: bool) -> void:
 			var r_name: String = CoupTypes.get_role_name(r)
 			var act_t: String = CoupLocale.role_action(r)
 			var blk_t: String = CoupLocale.role_counter(r)
-			cv.tooltip_text = "%s — %s (%s)" % [r_name, act_t, blk_t] if r >= 0 else ""
+			cv.tooltip_text = CoupLocale.t("role_summary_fmt", [r_name, act_t, blk_t]) if r >= 0 else ""
 			if was_empty:
 				cv.position = cv.rest_local_pos
 				cv.rotation_degrees = cv.rest_rotation_deg
@@ -841,16 +850,21 @@ func _update_chronicle(state: Dictionary, name_lookup: Dictionary = {}) -> void:
 
 
 func _on_action_btn_pressed(action: int) -> void:
-	_play_click()
-	_emote_popover.visible = false
-	_chat_drawer.visible = false
-	_ledger_drawer.visible = false
+	_set_drawer_visible(_emote_popover, false, false)
+	_set_drawer_visible(_chat_drawer, false, false)
+	_set_drawer_visible(_ledger_drawer, false, false)
 	if CoupTypes.action_requires_target(action):
+		_play_sfx("toggle")
 		_pending_target_action = action
 		_target_hint_lbl.text = CoupLocale.t("target_hint", [CoupLocale.action_name(action)])
 		_target_hint_lbl.visible = true
+		_target_hint_lbl.pivot_offset = _target_hint_lbl.size * 0.5
+		_target_hint_lbl.scale = Vector2(0.86, 0.86)
+		var htw: Tween = create_tween()
+		htw.tween_property(_target_hint_lbl, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_render_state(_current_state)
 		return
+	_play_click()
 	_action_submitted_ver = int(_current_state.get("state_version", -1))
 	for btn_var: Variant in _action_buttons.values():
 		(btn_var as Button).disabled = true
@@ -1001,12 +1015,17 @@ func _dispatch_state_events(state: Dictionary) -> void:
 				if _audio != null:
 					_audio.play_sfx("shield_block")
 			"flip":
-				if str(ev.get("reason", "")) == "prove_and_reshuffle":
+				var flip_reason: String = str(ev.get("reason", ""))
+				if flip_reason == "prove_and_reshuffle":
 					var f_actor: String = str(ev.get("actor_id", ""))
 					if not f_actor.is_empty():
 						_animator.play_card_flight(_player_center_pos(f_actor), deck_pos, 1, 0.34)
-				if _audio != null:
-					_audio.play_sfx("card_place")
+					if _audio != null:
+						_audio.play_sfx("card_place")
+				else:
+					_animator.play_shake(_table_root, 4.0, 0.16)
+					if _audio != null:
+						_audio.play_sfx("card_slain", true)
 			"sfx":
 				if _audio != null:
 					var sfx_raw: String = str(ev.get("name", ""))
@@ -1030,8 +1049,13 @@ func _dispatch_state_events(state: Dictionary) -> void:
 					var a_lbl: String = str(names_map.get(da_actor, "Player"))
 					var t_lbl: String = str(names_map.get(da_target, ""))
 					_animator.play_action_declaration(_player_center_pos(da_actor), to_p, da_act, da_role, a_lbl, t_lbl)
-					if _audio != null and da_act != CoupTypes.ActionType.INCOME:
-						_audio.play_sfx("scroll_open" if da_role >= 0 else "click")
+					if _audio != null:
+						if da_act == CoupTypes.ActionType.INCOME:
+							_audio.play_sfx("card_shove")
+						elif da_role >= 0:
+							_audio.play_sfx("scroll_open")
+						else:
+							_audio.play_sfx("click")
 				elif anim_name == "pass_reaction":
 					var pr_actor: String = str(ev.get("actor_id", ""))
 					if not pr_actor.is_empty() and pr_actor != local_id:
@@ -1052,7 +1076,7 @@ func _dispatch_state_events(state: Dictionary) -> void:
 				elif anim_name == "assassinate_strike":
 					var as_actor: String = str(ev.get("actor_id", ""))
 					var as_target: String = str(ev.get("target_id", ""))
-					_animator.play_dagger_strike(_player_center_pos(as_actor), _player_center_pos(as_target))
+					_animator.play_dagger_strike(_player_center_pos(as_actor), _player_center_pos(as_target), _table_root)
 					UiLayoutHelper.haptic_ms(42)
 					if _audio != null:
 						_audio.play_sfx("dagger_strike", true)
@@ -1078,7 +1102,7 @@ func _dispatch_state_events(state: Dictionary) -> void:
 							_audio.play_sfx("coup_stamp", true)
 					elif act == CoupTypes.ActionType.ASSASSINATE:
 						var aid: String = str(ev.get("attacker_id", pending_dict.get("actor_id", "")))
-						_animator.play_dagger_strike(_player_center_pos(aid), _player_center_pos(v_id))
+						_animator.play_dagger_strike(_player_center_pos(aid), _player_center_pos(v_id), _table_root)
 						if _audio != null:
 							_audio.play_sfx("dagger_strike", true)
 				elif anim_name == "player_eliminated":
@@ -1226,27 +1250,25 @@ func _player_center_pos(pid: String) -> Vector2:
 
 
 func _build_social_bar_and_chat() -> void:
-	_emote_popover.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 12.0, 10.0))
-	MedievalTheme.style_label(_emote_title_lbl, 12, Color("#9EA7B5"), MedievalTheme.FONT_UI_BOLD_PATH)
+	_emote_popover.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 16.0, 12.0))
+	MedievalTheme.style_label(_emote_title_lbl, 13, MedievalTheme.COL_MINT_BRIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
 
-	_chat_drawer.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 14.0, 12.0))
-	MedievalTheme.style_label(_chat_title_lbl, 16, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
+	_chat_drawer.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 18.0, 14.0))
+	MedievalTheme.style_label(_chat_title_lbl, 19, MedievalTheme.COL_GOLD, MedievalTheme.FONT_DISPLAY_PATH, 2)
 	MedievalTheme.style_button(_close_chat_btn, "slate", 12, false, true, 14)
-	MedievalTheme.style_button(_send_chat_btn, "crimson", 14)
+	MedievalTheme.style_button(_send_chat_btn, "amber", 15)
 	_close_chat_btn.pressed.connect(func() -> void:
-		_play_click()
-		_chat_drawer.visible = false
+		_set_drawer_visible(_chat_drawer, false, true)
 	)
 	_send_chat_btn.pressed.connect(_on_send_chat_pressed)
 	_chat_input.text_submitted.connect(func(_txt: String) -> void: _on_send_chat_pressed())
 
-	_ledger_drawer.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 14.0, 12.0))
-	MedievalTheme.style_label(_ledger_title_lbl, 16, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
-	MedievalTheme.style_label(_ledger_dead_lbl, 12, MedievalTheme.COL_GOLD, MedievalTheme.FONT_UI_MED_PATH)
+	_ledger_drawer.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 18.0, 14.0))
+	MedievalTheme.style_label(_ledger_title_lbl, 19, MedievalTheme.COL_GOLD, MedievalTheme.FONT_DISPLAY_PATH, 2)
+	MedievalTheme.style_label(_ledger_dead_lbl, 13, MedievalTheme.COL_MINT_BRIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
 	MedievalTheme.style_button(_close_ledger_btn, "slate", 12, false, true, 14)
 	_close_ledger_btn.pressed.connect(func() -> void:
-		_play_click()
-		_ledger_drawer.visible = false
+		_set_drawer_visible(_ledger_drawer, false, true)
 	)
 
 	var emotes: Array[String] = ["emote_bluff", "emote_trust", "emote_nice", "emote_wait", "emote_uhoh", "emote_gg"]
@@ -1260,7 +1282,7 @@ func _build_social_bar_and_chat() -> void:
 		var captured_key: String = em_key
 		eb.pressed.connect(func() -> void:
 			_play_click()
-			_emote_popover.visible = false
+			_set_drawer_visible(_emote_popover, false, false)
 			if _net != null:
 				_net.send_chat_message(CoupLocale.t(captured_key), true)
 		)
@@ -1269,36 +1291,38 @@ func _build_social_bar_and_chat() -> void:
 
 	MedievalTheme.style_button(_speed_btn, "slate", 14, false, true, 16)
 	_speed_btn.pressed.connect(func() -> void:
-		_play_click()
+		_play_sfx("toggle")
 		_bot_speed_mult = 0.42 if _bot_speed_mult > 0.7 else 1.0
-		_speed_btn.text = "2x" if _bot_speed_mult < 0.7 else "1x"
+		var fast: bool = (_bot_speed_mult < 0.7)
+		_speed_btn.text = "2x" if fast else "1x"
+		MedievalTheme.style_button(_speed_btn, "amber" if fast else "slate", 14, false, true, 16)
 	)
 
 	MedievalTheme.style_button(_ledger_toggle_btn, "slate", 14, false, true, 16)
 	_ledger_toggle_btn.pressed.connect(func() -> void:
-		_play_click()
-		_ledger_drawer.visible = not _ledger_drawer.visible
-		if _ledger_drawer.visible:
-			_emote_popover.visible = false
-			_chat_drawer.visible = false
+		var next_vis: bool = not _ledger_drawer.visible
+		_set_drawer_visible(_ledger_drawer, next_vis, true)
+		if next_vis:
+			_set_drawer_visible(_emote_popover, false, false)
+			_set_drawer_visible(_chat_drawer, false, false)
 	)
 
 	MedievalTheme.style_button(_emote_toggle_btn, "slate", 14, false, true, 16)
 	_emote_toggle_btn.pressed.connect(func() -> void:
-		_play_click()
-		_emote_popover.visible = not _emote_popover.visible
-		if _emote_popover.visible:
-			_chat_drawer.visible = false
-			_ledger_drawer.visible = false
+		var next_vis: bool = not _emote_popover.visible
+		_set_drawer_visible(_emote_popover, next_vis, true)
+		if next_vis:
+			_set_drawer_visible(_chat_drawer, false, false)
+			_set_drawer_visible(_ledger_drawer, false, false)
 	)
 
 	MedievalTheme.style_button(_chat_toggle_btn, "slate", 14, false, true, 16)
 	_chat_toggle_btn.pressed.connect(func() -> void:
-		_play_click()
-		_chat_drawer.visible = not _chat_drawer.visible
-		if _chat_drawer.visible:
-			_emote_popover.visible = false
-			_ledger_drawer.visible = false
+		var next_vis: bool = not _chat_drawer.visible
+		_set_drawer_visible(_chat_drawer, next_vis, true)
+		if next_vis:
+			_set_drawer_visible(_emote_popover, false, false)
+			_set_drawer_visible(_ledger_drawer, false, false)
 			_unread_chat_count = 0
 			_chat_toggle_btn.text = CoupLocale.t("chat")
 			_chat_input.grab_focus()
@@ -1332,7 +1356,7 @@ func _update_claim_ledger(state: Dictionary, name_lookup: Dictionary) -> void:
 		var cnt: int = int(dead_counts.get(r_val, 0))
 		if cnt > 0:
 			role_parts.append("%s %d/3" % [CoupTypes.get_role_name(r_val), cnt])
-	_ledger_dead_lbl.text = CoupLocale.t("dead_cards_prefix") + (" · ".join(role_parts) if not role_parts.is_empty() else CoupLocale.t("dead_none"))
+	_ledger_dead_lbl.text = CoupLocale.t("dead_cards_prefix") + (", ".join(role_parts) if not role_parts.is_empty() else CoupLocale.t("dead_none"))
 
 	var log_arr: Array = state.get("action_log", []) as Array
 	var ledger_sig: String = "%s|%d|%s" % [CoupLocale.get_locale(), log_arr.size(), _ledger_dead_lbl.text]
@@ -1457,6 +1481,35 @@ func _seat_center_by_id(pid: String) -> Vector2:
 	return Vector2(640.0, 120.0)
 
 
+func _set_drawer_visible(panel: Control, show: bool, with_sfx: bool = true) -> void:
+	if panel == null:
+		return
+	var was_vis: bool = panel.visible
+	if panel.has_meta("_drawer_tw"):
+		var old_tw: Variant = panel.get_meta("_drawer_tw")
+		if old_tw is Tween and (old_tw as Tween).is_valid():
+			(old_tw as Tween).kill()
+	if not show:
+		panel.visible = false
+		if was_vis and with_sfx:
+			_play_sfx("modal_close")
+		return
+	panel.visible = true
+	if with_sfx:
+		_play_sfx("scroll_open")
+	panel.pivot_offset = panel.size * 0.5
+	panel.scale = Vector2(0.86, 0.86)
+	panel.modulate.a = 0.0
+	var tw: Tween = panel.create_tween().set_parallel(true)
+	tw.tween_property(panel, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(panel, "modulate:a", 1.0, 0.14)
+	panel.set_meta("_drawer_tw", tw)
+
+
 func _play_click() -> void:
+	_play_sfx("click")
+
+
+func _play_sfx(key: String) -> void:
 	if _audio != null:
-		_audio.play_sfx("click")
+		_audio.play_sfx(key)

@@ -54,11 +54,11 @@ horizontal_alignment = 2
 [node name="BodyRow" type="HBoxContainer" parent="PlatePanel/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 mouse_filter = 2
 
 [node name="AvatarBox" type="Control" parent="PlatePanel/VBox/BodyRow"]
-custom_minimum_size = Vector2(46, 46)
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 mouse_filter = 2
 

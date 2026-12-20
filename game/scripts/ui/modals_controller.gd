@@ -58,7 +58,7 @@ func _ready() -> void:
 
 	_scrim = ColorRect.new()
 	_scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_scrim.color = Color(0.055, 0.075, 0.105, 0.56)
+	_scrim.color = Color(0.03, 0.04, 0.06, 0.72)
 	_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_scrim)
 
@@ -69,13 +69,13 @@ func _ready() -> void:
 
 	_dialog_panel = PanelContainer.new()
 	_dialog_panel.custom_minimum_size = Vector2(580.0, 230.0)
-	_dialog_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("parchment", 34.0, 26.0))
+	_dialog_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("modal_dark", 34.0, 26.0))
 	_dialog_panel.resized.connect(func() -> void: _dialog_panel.pivot_offset = _dialog_panel.size * 0.5)
 	_host_box.add_child(_dialog_panel)
 
 	_vignette_bg = TextureRect.new()
 	_vignette_bg.visible = false
-	_vignette_bg.modulate = Color(1, 1, 1, 0.22)
+	_vignette_bg.modulate = Color(1, 1, 1, 0.0)
 	_vignette_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_vignette_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_vignette_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -88,19 +88,19 @@ func _ready() -> void:
 
 	_title_lbl = Label.new()
 	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	MedievalTheme.style_label(_title_lbl, 26, MedievalTheme.COL_INK, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(_title_lbl, 29, MedievalTheme.COL_GOLD, MedievalTheme.FONT_DISPLAY_PATH, 0, true)
 	_dialog_vbox.add_child(_title_lbl)
 
 	_desc_lbl = Label.new()
 	_desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	MedievalTheme.style_label(_desc_lbl, 17, MedievalTheme.COL_INK, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(_desc_lbl, 17, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
 	_dialog_vbox.add_child(_desc_lbl)
 
 	_sub_lbl = Label.new()
 	_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	MedievalTheme.style_label(_sub_lbl, 15, MedievalTheme.COL_INK_SOFT, MedievalTheme.FONT_UI_MED_PATH)
+	MedievalTheme.style_label(_sub_lbl, 15, MedievalTheme.COL_MUTED_LIGHT, MedievalTheme.FONT_UI_MED_PATH)
 	_dialog_vbox.add_child(_sub_lbl)
 
 	_timer_row = VBoxContainer.new()
@@ -244,10 +244,12 @@ func show_settings_modal(allow_identity_edit: bool = true) -> void:
 	_timer_row.visible = false
 	_vignette_bg.visible = false
 	_dialog_panel.custom_minimum_size = Vector2(610.0, 420.0)
-	_scrim.color = Color(0.055, 0.075, 0.105, 0.62)
+	_scrim.color = Color(0.03, 0.04, 0.06, 0.72)
 
 	_title_lbl.text = CoupLocale.t("settings_title")
-	_desc_lbl.text = CoupLocale.t("settings_desc")
+	var desc_txt: String = CoupLocale.t("settings_desc")
+	_desc_lbl.visible = not desc_txt.is_empty()
+	_desc_lbl.text = desc_txt
 	_sub_lbl.visible = not allow_identity_edit
 	if not allow_identity_edit:
 		_sub_lbl.text = CoupLocale.t("mid_match_note")
@@ -262,14 +264,14 @@ func show_settings_modal(allow_identity_edit: bool = true) -> void:
 	var lang_lbl: Label = Label.new()
 	lang_lbl.custom_minimum_size = Vector2(138.0, 0.0)
 	lang_lbl.text = CoupLocale.t("language_lbl")
-	MedievalTheme.style_label(lang_lbl, 15, MedievalTheme.COL_INK, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(lang_lbl, 15, MedievalTheme.COL_PARCHMENT, MedievalTheme.FONT_UI_BOLD_PATH)
 	lang_row.add_child(lang_lbl)
 
 	var en_btn: Button = Button.new()
 	en_btn.text = "English"
 	en_btn.custom_minimum_size = Vector2(0.0, 48.0)
 	en_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	MedievalTheme.style_button(en_btn, "crimson" if CoupLocale.get_locale() == "en" else "slate", 15)
+	MedievalTheme.style_button(en_btn, "mint" if CoupLocale.get_locale() == "en" else "slate", 15)
 	en_btn.pressed.connect(func() -> void:
 		if _audio != null:
 			_audio.play_sfx("click")
@@ -283,7 +285,7 @@ func show_settings_modal(allow_identity_edit: bool = true) -> void:
 	id_btn.text = "Bahasa Indonesia"
 	id_btn.custom_minimum_size = Vector2(0.0, 48.0)
 	id_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	MedievalTheme.style_button(id_btn, "crimson" if CoupLocale.get_locale() == "id" else "slate", 15)
+	MedievalTheme.style_button(id_btn, "mint" if CoupLocale.get_locale() == "id" else "slate", 15)
 	id_btn.pressed.connect(func() -> void:
 		if _audio != null:
 			_audio.play_sfx("click")
@@ -299,7 +301,7 @@ func show_settings_modal(allow_identity_edit: bool = true) -> void:
 	var name_lbl: Label = Label.new()
 	name_lbl.custom_minimum_size = Vector2(138.0, 0.0)
 	name_lbl.text = CoupLocale.t("player_name_lbl")
-	MedievalTheme.style_label(name_lbl, 15, MedievalTheme.COL_INK, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(name_lbl, 15, MedievalTheme.COL_PARCHMENT, MedievalTheme.FONT_UI_BOLD_PATH)
 	name_row.add_child(name_lbl)
 
 	name_edit.custom_minimum_size = Vector2(0.0, 48.0)
@@ -322,7 +324,7 @@ func show_settings_modal(allow_identity_edit: bool = true) -> void:
 	var av_lbl: Label = Label.new()
 	av_lbl.custom_minimum_size = Vector2(138.0, 0.0)
 	av_lbl.text = CoupLocale.t("avatar_lbl")
-	MedievalTheme.style_label(av_lbl, 15, MedievalTheme.COL_INK, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(av_lbl, 15, MedievalTheme.COL_PARCHMENT, MedievalTheme.FONT_UI_BOLD_PATH)
 	av_row.add_child(av_lbl)
 
 	var av_list: HBoxContainer = HBoxContainer.new()
@@ -335,12 +337,12 @@ func show_settings_modal(allow_identity_edit: bool = true) -> void:
 		av_col.add_theme_constant_override("separation", 4)
 
 		var av_btn: Button = Button.new()
-		av_btn.custom_minimum_size = Vector2(56.0, 56.0)
+		av_btn.custom_minimum_size = Vector2(76.0, 62.0)
 		av_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		av_btn.icon = MedievalTheme.get_avatar_texture(av_key, false, 0)
 		av_btn.expand_icon = true
 		av_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		MedievalTheme.style_button(av_btn, "crimson" if CoupLocale.get_avatar_key() == av_key else "slate", 13, false, false, 40)
+		MedievalTheme.style_button(av_btn, "mint" if CoupLocale.get_avatar_key() == av_key else "slate", 13, false, false, 40)
 		var captured_av: String = av_key
 		av_btn.pressed.connect(func() -> void:
 			if _audio != null:
@@ -354,7 +356,7 @@ func show_settings_modal(allow_identity_edit: bool = true) -> void:
 		var cap: Label = Label.new()
 		cap.text = CoupLocale.avatar_label(av_key)
 		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		MedievalTheme.style_label(cap, 12, MedievalTheme.COL_INK_SOFT, MedievalTheme.FONT_UI_BOLD_PATH)
+		MedievalTheme.style_label(cap, 12, MedievalTheme.COL_MINT_BRIGHT if CoupLocale.get_avatar_key() == av_key else MedievalTheme.COL_MUTED_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
 		av_col.add_child(cap)
 		av_list.add_child(av_col)
 	av_row.add_child(av_list)
@@ -365,7 +367,7 @@ func show_settings_modal(allow_identity_edit: bool = true) -> void:
 	var aud_lbl: Label = Label.new()
 	aud_lbl.custom_minimum_size = Vector2(138.0, 0.0)
 	aud_lbl.text = CoupLocale.t("audio_lbl")
-	MedievalTheme.style_label(aud_lbl, 15, MedievalTheme.COL_INK, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(aud_lbl, 15, MedievalTheme.COL_PARCHMENT, MedievalTheme.FONT_UI_BOLD_PATH)
 	audio_row.add_child(aud_lbl)
 
 	var bgm_muted: bool = _audio.is_bgm_muted() if _audio != null else CoupLocale.is_bgm_muted()
@@ -375,7 +377,7 @@ func show_settings_modal(allow_identity_edit: bool = true) -> void:
 	bgm_btn.expand_icon = true
 	bgm_btn.custom_minimum_size = Vector2(0.0, 48.0)
 	bgm_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	MedievalTheme.style_button(bgm_btn, "slate" if bgm_muted else "crimson", 14, false, true, 16)
+	MedievalTheme.style_button(bgm_btn, "slate" if bgm_muted else "moss", 14, false, true, 16)
 	bgm_btn.pressed.connect(func() -> void:
 		CoupLocale.set_player_name(name_edit.text)
 		var next_m: bool = _audio.toggle_bgm_mute() if _audio != null else not CoupLocale.is_bgm_muted()
@@ -393,7 +395,7 @@ func show_settings_modal(allow_identity_edit: bool = true) -> void:
 	sfx_btn.expand_icon = true
 	sfx_btn.custom_minimum_size = Vector2(0.0, 48.0)
 	sfx_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	MedievalTheme.style_button(sfx_btn, "slate" if sfx_muted else "crimson", 14, false, true, 16)
+	MedievalTheme.style_button(sfx_btn, "slate" if sfx_muted else "moss", 14, false, true, 16)
 	sfx_btn.pressed.connect(func() -> void:
 		CoupLocale.set_player_name(name_edit.text)
 		var next_m: bool = _audio.toggle_sfx_mute() if _audio != null else not CoupLocale.is_sfx_muted()
@@ -409,8 +411,8 @@ func show_settings_modal(allow_identity_edit: bool = true) -> void:
 
 	var done_btn: Button = Button.new()
 	done_btn.text = CoupLocale.t("done")
-	done_btn.custom_minimum_size = Vector2(170.0, 48.0)
-	MedievalTheme.style_button(done_btn, "crimson", 16)
+	done_btn.custom_minimum_size = Vector2(180.0, 48.0)
+	MedievalTheme.style_button(done_btn, "amber", 18, true)
 	done_btn.pressed.connect(func() -> void:
 		CoupLocale.set_player_name(name_edit.text)
 		hide_modal()
@@ -429,9 +431,10 @@ func show_rules_cheat_sheet() -> void:
 	_timer_row.visible = false
 	_vignette_bg.visible = false
 	_sub_lbl.visible = true
-	_dialog_panel.custom_minimum_size = Vector2(780.0, 440.0)
-	_scrim.color = Color(0.055, 0.075, 0.105, 0.62)
+	_dialog_panel.custom_minimum_size = Vector2(760.0, 440.0)
+	_scrim.color = Color(0.03, 0.04, 0.06, 0.72)
 
+	_desc_lbl.visible = true
 	_title_lbl.text = CoupLocale.t("rules_title")
 	_desc_lbl.text = CoupLocale.t("rules_desc")
 	_sub_lbl.text = CoupLocale.t("rules_sub")
@@ -447,26 +450,27 @@ func show_rules_cheat_sheet() -> void:
 		[CoupTypes.Role.CONTESSA, "Contessa", CoupLocale.role_action(CoupTypes.Role.CONTESSA), CoupLocale.role_counter(CoupTypes.Role.CONTESSA)],
 	]
 	for item: Array in rows_data:
+		var r_id: int = int(item[0])
 		var r_row: HBoxContainer = HBoxContainer.new()
 		r_row.add_theme_constant_override("separation", 12)
 		var medal: TextureRect = TextureRect.new()
 		medal.custom_minimum_size = Vector2(34.0, 34.0)
 		medal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		medal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		medal.texture = MedievalTheme.get_medal_texture(int(item[0]))
+		medal.texture = MedievalTheme.get_medal_texture(r_id)
 		r_row.add_child(medal)
 
 		var name_lbl: Label = Label.new()
-		name_lbl.custom_minimum_size = Vector2(120.0, 0.0)
+		name_lbl.custom_minimum_size = Vector2(138.0, 0.0)
 		name_lbl.text = str(item[1])
-		MedievalTheme.style_label(name_lbl, 17, MedievalTheme.COL_INK, MedievalTheme.FONT_UI_BOLD_PATH)
+		MedievalTheme.style_label(name_lbl, 19, MedievalTheme.get_role_color(r_id), MedievalTheme.FONT_DISPLAY_PATH)
 		r_row.add_child(name_lbl)
 
 		var eff_lbl: Label = Label.new()
 		eff_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		eff_lbl.text = "%s  •  %s" % [str(item[2]), str(item[3])]
+		eff_lbl.text = "%s, %s" % [str(item[2]), str(item[3])]
 		eff_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		MedievalTheme.style_label(eff_lbl, 14, MedievalTheme.COL_INK_SOFT, MedievalTheme.FONT_UI_BOLD_PATH)
+		MedievalTheme.style_label(eff_lbl, 15, MedievalTheme.COL_PARCHMENT, MedievalTheme.FONT_UI_BOLD_PATH)
 		r_row.add_child(eff_lbl)
 		grid.add_child(r_row)
 
@@ -474,7 +478,7 @@ func show_rules_cheat_sheet() -> void:
 	gen_lbl.text = CoupLocale.t("rules_gen")
 	gen_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	gen_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	MedievalTheme.style_label(gen_lbl, 14, MedievalTheme.COL_CRIMSON, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(gen_lbl, 14, MedievalTheme.COL_GOLD, MedievalTheme.FONT_UI_BOLD_PATH)
 	grid.add_child(gen_lbl)
 
 	_cards_row.add_child(grid)
@@ -555,7 +559,7 @@ func _format_exposed_hint(state: Dictionary) -> String:
 		var cnt: int = int(dead_counts.get(rv, 0))
 		if cnt > 0:
 			parts.append("%s %d/3" % [CoupTypes.get_role_name(rv), cnt])
-	return CoupLocale.t("exposed_hint", [" · ".join(parts)]) if not parts.is_empty() else ""
+	return CoupLocale.t("exposed_hint", [", ".join(parts)]) if not parts.is_empty() else ""
 
 
 func _show_interrupt(phase: int, pending: Dictionary, local_id: String, state_ver: int, name_lookup: Dictionary, state: Dictionary = {}) -> void:
@@ -570,8 +574,9 @@ func _show_interrupt(phase: int, pending: Dictionary, local_id: String, state_ve
 	_sub_lbl.visible = not exp_txt.is_empty()
 	_sub_lbl.text = exp_txt
 	_dialog_panel.custom_minimum_size = Vector2(520.0, 190.0)
-	_scrim.color = Color(0.055, 0.075, 0.105, 0.36)
+	_scrim.color = Color(0.03, 0.04, 0.06, 0.54)
 
+	_desc_lbl.visible = true
 	var actor_id: String = str(pending.get("actor_id", ""))
 	var target_id: String = str(pending.get("target_id", ""))
 	var action: int = int(pending.get("action", -1))
@@ -608,7 +613,7 @@ func _show_interrupt(phase: int, pending: Dictionary, local_id: String, state_ve
 	pass_btn.icon = MedievalTheme.get_ui_icon("pass")
 	pass_btn.expand_icon = true
 	pass_btn.custom_minimum_size = Vector2(150.0, 48.0)
-	MedievalTheme.style_button(pass_btn, "parchment", 17, false, true, 18)
+	MedievalTheme.style_button(pass_btn, "slate", 17, false, true, 18)
 	pass_btn.pressed.connect(func() -> void:
 		if _modal_submitted:
 			return
@@ -634,11 +639,15 @@ func _show_interrupt(phase: int, pending: Dictionary, local_id: String, state_ve
 	elif phase == CoupTypes.Phase.BLOCK:
 		var blockers: Array[int] = CoupTypes.get_valid_blockers(action)
 		for role_id: int in blockers:
-			var variant: String = "parchment"
+			var variant: String = "slate"
 			if role_id == CoupTypes.Role.CONTESSA:
 				variant = "crimson"
 			elif role_id == CoupTypes.Role.CAPTAIN:
-				variant = "slate"
+				variant = "role_captain"
+			elif role_id == CoupTypes.Role.AMBASSADOR:
+				variant = "role_ambassador"
+			elif role_id == CoupTypes.Role.DUKE:
+				variant = "role_duke"
 			var blk_btn: Button = Button.new()
 			blk_btn.text = CoupTypes.get_role_name(role_id)
 			blk_btn.icon = MedievalTheme.get_medal_texture(role_id)
@@ -669,6 +678,7 @@ func _show_lose_card(state: Dictionary, local_id: String) -> void:
 	_dialog_panel.custom_minimum_size = Vector2(540.0, 320.0)
 	_scrim.color = Color(0.14, 0.05, 0.08, 0.62)
 
+	_desc_lbl.visible = true
 	_title_lbl.text = CoupLocale.t("lose_title")
 	_desc_lbl.text = CoupLocale.t("lose_desc")
 	_sub_lbl.visible = false
@@ -722,6 +732,7 @@ func _show_exchange(state: Dictionary) -> void:
 	_exchange_selected.clear()
 	_exchange_cards.clear()
 
+	_desc_lbl.visible = true
 	_title_lbl.text = CoupLocale.t("exchange_title")
 	_desc_lbl.text = CoupLocale.t("exchange_desc", [_exchange_keep_count])
 	_sub_lbl.visible = true
@@ -742,11 +753,13 @@ func _show_exchange(state: Dictionary) -> void:
 	_confirm_exchange_btn.text = CoupLocale.t("confirm")
 	_confirm_exchange_btn.custom_minimum_size = Vector2(210.0, 48.0)
 	_confirm_exchange_btn.disabled = true
-	MedievalTheme.style_button(_confirm_exchange_btn, "slate", 18)
+	MedievalTheme.style_button(_confirm_exchange_btn, "amber", 19, true)
 	_confirm_exchange_btn.pressed.connect(func() -> void:
 		if _modal_submitted or _exchange_selected.size() != _exchange_keep_count:
 			return
 		_disable_action_inputs()
+		if _audio != null:
+			_audio.play_sfx("card_shuffle")
 		exchange_chosen.emit(_exchange_selected.duplicate())
 	)
 	_footer_row.add_child(_confirm_exchange_btn)
@@ -756,12 +769,17 @@ func _show_exchange(state: Dictionary) -> void:
 
 
 func _on_exchange_card_toggled(idx: int) -> void:
+	var picked: bool = false
 	if idx in _exchange_selected:
 		_exchange_selected.erase(idx)
 	else:
+		picked = true
 		if _exchange_selected.size() >= _exchange_keep_count:
 			_exchange_selected.pop_front()
 		_exchange_selected.append(idx)
+
+	if _audio != null:
+		_audio.play_sfx("card_deal" if picked else "card_shove")
 
 	for i: int in range(_exchange_cards.size()):
 		var is_sel: bool = i in _exchange_selected
@@ -782,13 +800,13 @@ func _show_game_over(state: Dictionary, local_id: String, name_lookup: Dictionar
 	_timer_row.visible = false
 	_clear_dynamic_rows()
 	_dialog_panel.custom_minimum_size = Vector2(620.0, 380.0)
-	_scrim.color = Color(0.05, 0.07, 0.10, 0.74)
+	_scrim.color = Color(0.03, 0.04, 0.06, 0.76)
 
 	var winner_id: String = str(state.get("winner_id", ""))
 	var is_victory: bool = (winner_id == local_id)
-	_vignette_bg.texture = MedievalTheme.get_tex("res://assets/arena/%s.png" % ("win_bg" if is_victory else "lose_bg"))
-	_vignette_bg.visible = true
+	_vignette_bg.visible = false
 
+	_desc_lbl.visible = true
 	_title_lbl.text = CoupLocale.t("you_win" if is_victory else "match_over")
 	var w_name: String = str(name_lookup.get(winner_id, winner_id))
 	_desc_lbl.text = CoupLocale.t("won_in_turns", [w_name, int(state.get("turn_number", 0))])
@@ -802,16 +820,16 @@ func _show_game_over(state: Dictionary, local_id: String, name_lookup: Dictionar
 		var pid: String = str(placements[r_i])
 		var row_lbl: Label = Label.new()
 		row_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var mark: String = "  •  %s" % CoupLocale.t("you") if pid == local_id else ""
+		var mark: String = " (%s)" % CoupLocale.t("you") if pid == local_id else ""
 		row_lbl.text = "#%d  %s%s" % [r_i + 1, str(name_lookup.get(pid, pid)), mark]
-		MedievalTheme.style_label(row_lbl, 18 if r_i == 0 else 15, MedievalTheme.COL_CRIMSON if r_i == 0 else MedievalTheme.COL_INK, MedievalTheme.FONT_UI_BOLD_PATH)
+		MedievalTheme.style_label(row_lbl, 19 if r_i == 0 else 15, MedievalTheme.COL_GOLD if r_i == 0 else MedievalTheme.COL_PARCHMENT, MedievalTheme.FONT_UI_BOLD_PATH)
 		rank_box.add_child(row_lbl)
 	_cards_row.add_child(rank_box)
 
 	var replay_btn: Button = Button.new()
 	replay_btn.text = CoupLocale.t("play_again")
-	replay_btn.custom_minimum_size = Vector2(180.0, 48.0)
-	MedievalTheme.style_button(replay_btn, "crimson", 19)
+	replay_btn.custom_minimum_size = Vector2(190.0, 50.0)
+	MedievalTheme.style_button(replay_btn, "amber", 20, true)
 	replay_btn.pressed.connect(func() -> void:
 		if _modal_submitted:
 			return

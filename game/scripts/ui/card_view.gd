@@ -32,6 +32,10 @@ func _ready() -> void:
 	pivot_offset = size * 0.5
 	resized.connect(func() -> void: pivot_offset = size * 0.5)
 	_hit_btn.pressed.connect(_on_hit_pressed)
+	_hit_btn.button_down.connect(func() -> void:
+		if _is_selectable:
+			scale = Vector2(0.95, 0.95)
+	)
 	_hit_btn.mouse_entered.connect(_on_hover_enter)
 	_hit_btn.mouse_exited.connect(_on_hover_exit)
 
@@ -69,6 +73,7 @@ func configure(idx: int, role: int, revealed_flag: bool, show_face: bool, mini_m
 
 
 func set_selectable(enabled: bool, selected: bool = false) -> void:
+	var changed_sel: bool = (_is_selected != selected)
 	_is_selectable = enabled
 	_is_selected = selected
 	_hit_btn.disabled = not enabled
@@ -81,6 +86,14 @@ func set_selectable(enabled: bool, selected: bool = false) -> void:
 		if _active_tween == null or not _active_tween.is_valid():
 			scale = Vector2.ONE
 		_art_rect.position = Vector2.ZERO
+	elif changed_sel or selected:
+		if _hover_tween != null and _hover_tween.is_valid():
+			_hover_tween.kill()
+		var target_s: Vector2 = Vector2(1.06, 1.06) if selected else Vector2.ONE
+		var target_y: float = -8.0 if selected else 0.0
+		_hover_tween = create_tween().set_parallel(true)
+		_hover_tween.tween_property(self, "scale", target_s, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_hover_tween.tween_property(_art_rect, "position:y", target_y, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func focus_card() -> void:
@@ -204,7 +217,7 @@ func _apply_outline_style(show_border: bool) -> void:
 	sb.corner_radius_top_right = 8
 	sb.corner_radius_bottom_left = 8
 	sb.corner_radius_bottom_right = 8
-	sb.border_color = MedievalTheme.COL_CYAN if _is_selected else MedievalTheme.COL_GOLD
+	sb.border_color = MedievalTheme.COL_MINT_BRIGHT if _is_selected else MedievalTheme.COL_GOLD
 	_select_outline.add_theme_stylebox_override("panel", sb)
 
 

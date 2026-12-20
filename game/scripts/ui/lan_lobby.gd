@@ -6,6 +6,7 @@ extends Control
 signal back_requested()
 signal match_ready_to_play()
 
+@onready var _bg_rect: TextureRect = $BgRect
 @onready var _top_panel: PanelContainer = $SafeMargin/VBox/TopBar
 @onready var _back_btn: Button = $SafeMargin/VBox/TopBar/HBox/BackButton
 @onready var _title_lbl: Label = $SafeMargin/VBox/TopBar/HBox/TitleLabel
@@ -50,27 +51,33 @@ func _ready() -> void:
 	if theme == null:
 		theme = MedievalTheme.build_global_theme()
 	UiLayoutHelper.attach_safe_area($SafeMargin as MarginContainer, 34, 22, 34, 22)
-	$BgRect.visible = false
+	_bg_rect.visible = false
+	var tint_rect: ColorRect = get_node_or_null("Tint") as ColorRect
+	if tint_rect != null:
+		MedievalTheme.apply_clean_backdrop(tint_rect, false)
+		MedievalTheme.add_court_frame_overlay(self, 16.0, tint_rect.get_index() + 1)
+	else:
+		MedievalTheme.add_court_frame_overlay(self, 16.0, 1)
 
 	_top_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 20.0, 12.0))
 	_left_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 22.0, 18.0))
 	_right_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 22.0, 18.0))
 
-	MedievalTheme.style_label(_title_lbl, 22, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
-	MedievalTheme.style_label(_identity_lbl, 15, MedievalTheme.COL_GOLD, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(_title_lbl, 24, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_DISPLAY_PATH, 0, true)
+	MedievalTheme.style_label(_identity_lbl, 15, MedievalTheme.COL_MINT_BRIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
 	MedievalTheme.style_label(_host_info_lbl, 14, MedievalTheme.COL_GOLD, MedievalTheme.FONT_UI_BOLD_PATH)
 	MedievalTheme.style_label(_status_lbl, 14, MedievalTheme.COL_PARCHMENT, MedievalTheme.FONT_UI_MED_PATH)
-	MedievalTheme.style_label(_seats_title, 18, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(_seats_title, 20, MedievalTheme.COL_GOLD, MedievalTheme.FONT_DISPLAY_PATH, 0, true)
 
 	for lbl_node: Node in find_children("*Header*", "Label", true, false):
 		var lbl: Label = lbl_node as Label
-		MedievalTheme.style_label(lbl, 16, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
+		MedievalTheme.style_label(lbl, 17, MedievalTheme.COL_MINT_BRIGHT, MedievalTheme.FONT_DISPLAY_PATH)
 
-	MedievalTheme.style_button(_back_btn, "slate", 17)
-	MedievalTheme.style_button(_host_btn, "crimson", 18)
-	MedievalTheme.style_button(_join_ip_btn, "slate", 17)
-	MedievalTheme.style_button(_start_btn, "crimson", 20)
-	MedievalTheme.style_button(_leave_btn, "slate", 17)
+	MedievalTheme.style_button(_back_btn, "slate", 16)
+	MedievalTheme.style_button(_host_btn, "mint", 18)
+	MedievalTheme.style_button(_join_ip_btn, "slate", 16)
+	MedievalTheme.style_button(_start_btn, "amber", 21, true)
+	MedievalTheme.style_button(_leave_btn, "slate", 16)
 
 	_build_add_bot_buttons()
 
@@ -124,7 +131,7 @@ func _apply_locale_texts() -> void:
 		return
 	_back_btn.text = CoupLocale.t("back")
 	_title_lbl.text = CoupLocale.t("lan_title")
-	_identity_lbl.text = "%s  •  %s" % [_player_name, CoupLocale.avatar_label(_avatar_key)]
+	_identity_lbl.text = "%s (%s)" % [_player_name, CoupLocale.avatar_label(_avatar_key)]
 	_host_btn.text = CoupLocale.t("host_room")
 	_join_ip_btn.text = CoupLocale.t("join_ip")
 	_start_btn.text = CoupLocale.t("start_match")
@@ -189,7 +196,7 @@ func setup(net: CoupNetwork, audio: AudioController, p_name: String, av_key: Str
 	_audio = audio
 	_player_name = p_name
 	_avatar_key = av_key
-	_identity_lbl.text = "%s  •  %s" % [p_name, CoupLocale.avatar_label(av_key)]
+	_identity_lbl.text = "%s (%s)" % [p_name, CoupLocale.avatar_label(av_key)]
 
 	if not _net.room_discovered.is_connected(_on_room_discovered):
 		_net.room_discovered.connect(_on_room_discovered)
@@ -317,7 +324,7 @@ func _rebuild_rooms_list() -> void:
 		empty_lbl.text = CoupLocale.t("no_rooms")
 		empty_lbl.clip_text = true
 		empty_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		MedievalTheme.style_label(empty_lbl, 14, MedievalTheme.COL_PARCHMENT, MedievalTheme.FONT_UI_MED_PATH)
+		MedievalTheme.style_label(empty_lbl, 14, MedievalTheme.COL_MUTED_LIGHT, MedievalTheme.FONT_UI_MED_PATH)
 		_rooms_list.add_child(empty_lbl)
 		return
 
@@ -329,7 +336,7 @@ func _rebuild_rooms_list() -> void:
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lbl.clip_text = true
 		lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		lbl.text = "%s • %s — %d / %d" % [
+		lbl.text = "%s (%s) %d/%d" % [
 			str(info.get("room_name", "Room")),
 			str(info.get("host_name", "Host")),
 			int(info.get("players", 1)),
@@ -342,7 +349,7 @@ func _rebuild_rooms_list() -> void:
 		jbtn.disabled = _connecting
 		jbtn.mouse_filter = Control.MOUSE_FILTER_PASS
 		jbtn.custom_minimum_size = Vector2(84.0, 48.0)
-		MedievalTheme.style_button(jbtn, "crimson", 15)
+		MedievalTheme.style_button(jbtn, "amber", 15, false)
 		var host_ip: String = str(info.get("host_ip", "127.0.0.1"))
 		var host_port: int = int(info.get("port", CoupNetwork.DEFAULT_PORT))
 		jbtn.pressed.connect(func() -> void:
@@ -395,7 +402,7 @@ func _on_lobby_updated(players: Array[Dictionary]) -> void:
 		lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		var seat_idx: int = int(p.get("seat_index", 0)) + 1
 		var tag: String = CoupLocale.difficulty_label(pers) if is_bot else (CoupLocale.t("host_tag") if seat_idx == 1 else CoupLocale.t("guest_tag"))
-		lbl.text = "%d. %s  —  %s" % [seat_idx, str(p.get("name", "Player")), tag]
+		lbl.text = "%d. %s (%s)" % [seat_idx, str(p.get("name", "Player")), tag]
 		MedievalTheme.style_label(lbl, 15, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_UI_BOLD_PATH)
 
 		row.add_child(av)
@@ -430,7 +437,7 @@ func _on_start_match_pressed() -> void:
 
 
 func _on_leave_room_pressed() -> void:
-	_play_click()
+	_play_sfx("back")
 	_connecting = false
 	if _net != null:
 		_net.stop_network()
@@ -447,7 +454,7 @@ func _on_leave_room_pressed() -> void:
 
 
 func _on_back_pressed() -> void:
-	_play_click()
+	_play_sfx("back")
 	_connecting = false
 	if _net != null:
 		_net.stop_network()
@@ -487,5 +494,9 @@ func _refresh_room_controls_state(in_room: bool, is_host: bool) -> void:
 
 
 func _play_click() -> void:
+	_play_sfx("click")
+
+
+func _play_sfx(key: String) -> void:
 	if _audio != null:
-		_audio.play_sfx("click")
+		_audio.play_sfx(key)
