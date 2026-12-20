@@ -379,7 +379,7 @@ func _on_lobby_updated(players: Array[Dictionary]) -> void:
 		var guide_lbl: Label = Label.new()
 		guide_lbl.text = CoupLocale.t("seats_empty")
 		guide_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		MedievalTheme.style_label(guide_lbl, 14, Color("#9EA7B5"), MedievalTheme.FONT_UI_MED_PATH)
+		MedievalTheme.style_label(guide_lbl, 14, MedievalTheme.COL_MUTED_LIGHT, MedievalTheme.FONT_UI_MED_PATH)
 		_seats_list.add_child(guide_lbl)
 		_start_btn.disabled = true
 		return
@@ -433,7 +433,7 @@ func _on_start_match_pressed() -> void:
 		var res: Dictionary = _net.start_match()
 		if not bool(res.get("ok", false)):
 			_status_state_key = ""
-			_status_lbl.text = str(res.get("error", "Cannot start match"))
+			_status_lbl.text = CoupLocale.localize_error(str(res.get("error", "k:err_match_inactive")))
 
 
 func _on_leave_room_pressed() -> void:

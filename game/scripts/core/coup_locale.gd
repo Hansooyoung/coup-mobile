@@ -14,6 +14,8 @@ static var _sfx_muted: bool = false
 static var _bgm_volume: float = 1.0
 static var _sfx_volume: float = 1.0
 static var _haptics_enabled: bool = true
+static var _games_played: int = 0
+static var _games_won: int = 0
 static var _listeners: Array[Callable] = []
 
 const STRINGS: Dictionary = {
@@ -216,6 +218,9 @@ const STRINGS: Dictionary = {
 		"exposed_hint": "Exposed: %s",
 		"your_cards_hint": "Your Hand: %s",
 		"spectating_hand": "Eliminated - Spectating",
+		"your_turn_forced_coup": "Your Turn (10+ coins: Coup required)",
+		"career_record_fmt": "Record: %dW / %d Games (%d%%)",
+		"career_record_none": "Record: No matches finished yet",
 		"haptics_lbl": "Vibration",
 		"haptics_on": "Haptics: On",
 		"haptics_off": "Haptics: Off",
@@ -444,6 +449,9 @@ const STRINGS: Dictionary = {
 		"exposed_hint": "Terbuka: %s",
 		"your_cards_hint": "Kartumu: %s",
 		"spectating_hand": "Gugur - Menonton",
+		"your_turn_forced_coup": "Giliranmu (10+ koin: Wajib Kudeta)",
+		"career_record_fmt": "Rekor: %d Menang / %d Main (%d%%)",
+		"career_record_none": "Rekor: Belum ada permainan selesai",
 		"haptics_lbl": "Getaran",
 		"haptics_on": "Getar: Nyala",
 		"haptics_off": "Getar: Mati",
@@ -493,6 +501,8 @@ static func ensure_loaded() -> void:
 		_bgm_volume = clampf(float(cfg.get_value("profile", "bgm_volume", 1.0)), 0.0, 1.0)
 		_sfx_volume = clampf(float(cfg.get_value("profile", "sfx_volume", 1.0)), 0.0, 1.0)
 		_haptics_enabled = bool(cfg.get_value("profile", "haptics_enabled", true))
+		_games_played = maxi(0, int(cfg.get_value("stats", "games_played", 0)))
+		_games_won = clampi(int(cfg.get_value("stats", "games_won", 0)), 0, _games_played)
 
 
 static func save_settings() -> void:
@@ -506,6 +516,8 @@ static func save_settings() -> void:
 	cfg.set_value("profile", "bgm_volume", _bgm_volume)
 	cfg.set_value("profile", "sfx_volume", _sfx_volume)
 	cfg.set_value("profile", "haptics_enabled", _haptics_enabled)
+	cfg.set_value("stats", "games_played", _games_played)
+	cfg.set_value("stats", "games_won", _games_won)
 	cfg.save(SETTINGS_PATH)
 
 
@@ -646,6 +658,32 @@ static func set_haptics_enabled(enabled: bool) -> void:
 	_haptics_enabled = enabled
 	save_settings()
 	_notify_listeners()
+
+
+static func record_match_result(did_win: bool) -> void:
+	ensure_loaded()
+	_games_played += 1
+	if did_win:
+		_games_won += 1
+	save_settings()
+
+
+static func get_games_played() -> int:
+	ensure_loaded()
+	return _games_played
+
+
+static func get_games_won() -> int:
+	ensure_loaded()
+	return _games_won
+
+
+static func format_career_record() -> String:
+	ensure_loaded()
+	if _games_played <= 0:
+		return t("career_record_none")
+	var pct: int = roundi((float(_games_won) / float(_games_played)) * 100.0)
+	return t("career_record_fmt", [_games_won, _games_played, pct])
 
 
 static func localize_error(raw: String) -> String:

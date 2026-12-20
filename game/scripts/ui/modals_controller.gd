@@ -110,7 +110,7 @@ func _ready() -> void:
 
 	_modal_timer_lbl = Label.new()
 	_modal_timer_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	MedievalTheme.style_label(_modal_timer_lbl, 14, MedievalTheme.COL_CRIMSON, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(_modal_timer_lbl, 14, MedievalTheme.COL_DANGER_TEXT, MedievalTheme.FONT_UI_BOLD_PATH)
 	_timer_row.add_child(_modal_timer_lbl)
 
 	_modal_timer_bar = ProgressBar.new()
@@ -255,9 +255,11 @@ func show_settings_modal(allow_identity_edit: bool = true) -> void:
 	var desc_txt: String = CoupLocale.t("settings_desc")
 	_desc_lbl.visible = not desc_txt.is_empty()
 	_desc_lbl.text = desc_txt
-	_sub_lbl.visible = not allow_identity_edit
+	_sub_lbl.visible = true
 	if not allow_identity_edit:
 		_sub_lbl.text = CoupLocale.t("mid_match_note")
+	else:
+		_sub_lbl.text = CoupLocale.format_career_record()
 
 	var settings_box: VBoxContainer = VBoxContainer.new()
 	settings_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -822,7 +824,7 @@ func _show_interrupt(phase: int, pending: Dictionary, local_id: String, state_ve
 	_sub_lbl.visible = not combined_sub.is_empty()
 	_sub_lbl.text = combined_sub
 	_dialog_panel.custom_minimum_size = Vector2(520.0, 200.0)
-	_scrim.color = Color(0.03, 0.04, 0.06, 0.44)
+	_scrim.color = Color(0.03, 0.04, 0.06, 0.56)
 
 	_desc_lbl.visible = true
 	var actor_id: String = str(pending.get("actor_id", ""))
@@ -889,7 +891,7 @@ func _show_interrupt(phase: int, pending: Dictionary, local_id: String, state_ve
 		for role_id: int in blockers:
 			var variant: String = "slate"
 			if role_id == CoupTypes.Role.CONTESSA:
-				variant = "crimson"
+				variant = "role_contessa"
 			elif role_id == CoupTypes.Role.CAPTAIN:
 				variant = "role_captain"
 			elif role_id == CoupTypes.Role.AMBASSADOR:
@@ -1073,6 +1075,12 @@ func _show_game_over(state: Dictionary, local_id: String, name_lookup: Dictionar
 		MedievalTheme.style_label(row_lbl, 19 if r_i == 0 else 15, MedievalTheme.COL_GOLD if r_i == 0 else MedievalTheme.COL_PARCHMENT, MedievalTheme.FONT_UI_BOLD_PATH)
 		rank_box.add_child(row_lbl)
 	_cards_row.add_child(rank_box)
+
+	var rec_lbl: Label = Label.new()
+	rec_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rec_lbl.text = CoupLocale.format_career_record()
+	MedievalTheme.style_label(rec_lbl, 13, MedievalTheme.COL_MUTED_LIGHT, MedievalTheme.FONT_UI_MED_PATH)
+	rank_box.add_child(rec_lbl)
 
 	var replay_btn: Button = Button.new()
 	replay_btn.text = CoupLocale.t("play_again")

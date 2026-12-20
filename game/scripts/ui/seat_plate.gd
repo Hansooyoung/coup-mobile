@@ -118,7 +118,7 @@ func update_from_player(pdata: Dictionary, is_current_turn: bool, is_host_seat: 
 		var coin_delta: int = coins - _prev_coins
 		_coin_label.pivot_offset = _coin_label.size * 0.5
 		_coin_label.scale = Vector2(1.32, 1.32)
-		_coin_label.modulate = MedievalTheme.COL_GOLD if coin_delta > 0 else MedievalTheme.COL_CRIMSON
+		_coin_label.modulate = MedievalTheme.COL_GOLD if coin_delta > 0 else MedievalTheme.COL_DANGER_TEXT
 		if _coin_tween != null and _coin_tween.is_valid():
 			_coin_tween.kill()
 		_coin_tween = create_tween().set_parallel(true)

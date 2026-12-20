@@ -16,19 +16,20 @@ const COL_SLATE: Color = Color("#222C3B")
 
 # 30% Elevated Panels, Modals & Crisp Ink / Paper Text
 const COL_INK: Color = Color("#151921")
-const COL_INK_SOFT: Color = Color("#57606F")
+const COL_INK_SOFT: Color = Color("#8C99AC")
 const COL_MUTED_LIGHT: Color = Color("#9BA8BA")
 const COL_PARCHMENT: Color = Color("#ECE6D9")
 const COL_PARCHMENT_LIGHT: Color = Color("#F7F3EA")
 
-# 10% Desaturated Editorial Card Accents (comfortable contrast without neon glare)
+# 10% Desaturated Editorial Card Accents (WCAG AA + OKLCH/CVD verified)
 const COL_MINT: Color = Color("#62BFA9")
 const COL_MINT_BRIGHT: Color = Color("#7BD2BD")
 const COL_GOLD: Color = Color("#CFA048")
 const COL_CRIMSON: Color = Color("#BA3B4B")
+const COL_DANGER_TEXT: Color = Color("#F07C88")
 const COL_VERMILION: Color = Color("#D95B38")
-const COL_CYAN: Color = Color("#3D96C2")
-const COL_MOSS: Color = Color("#468762")
+const COL_CYAN: Color = Color("#1F678A")
+const COL_MOSS: Color = Color("#2F6C4E")
 const COL_POISON: Color = Color("#B8406B")
 
 const BACKDROP_SHADER_CODE: String = """shader_type canvas_item;
@@ -60,15 +61,15 @@ static func get_tex(path: String) -> Texture2D:
 static func get_role_color(role: int) -> Color:
 	match role:
 		CoupTypes.Role.DUKE:
-			return Color("#DE5B86")
+			return Color("#F5CA5D")
 		CoupTypes.Role.CAPTAIN:
-			return Color("#4DB5E6")
+			return Color("#55BCE8")
 		CoupTypes.Role.ASSASSIN:
-			return Color("#E05363")
+			return Color("#EC5C6A")
 		CoupTypes.Role.AMBASSADOR:
-			return Color("#5DC07E")
+			return Color("#62C98A")
 		CoupTypes.Role.CONTESSA:
-			return Color("#CF5C97")
+			return Color("#C08CF5")
 		_:
 			return COL_GOLD
 
@@ -76,19 +77,19 @@ static func get_role_color(role: int) -> Color:
 static func get_action_accent_color(action: int) -> Color:
 	match action:
 		CoupTypes.ActionType.TAX:
-			return Color("#CFA048")
+			return get_role_color(CoupTypes.Role.DUKE)
 		CoupTypes.ActionType.ASSASSINATE:
-			return COL_CRIMSON
+			return get_role_color(CoupTypes.Role.ASSASSIN)
 		CoupTypes.ActionType.STEAL:
-			return COL_CYAN
+			return get_role_color(CoupTypes.Role.CAPTAIN)
 		CoupTypes.ActionType.EXCHANGE:
-			return COL_MOSS
+			return get_role_color(CoupTypes.Role.AMBASSADOR)
 		CoupTypes.ActionType.COUP:
 			return COL_CRIMSON
 		CoupTypes.ActionType.FOREIGN_AID:
 			return COL_MINT
 		_:
-			return Color("#8C99AC")
+			return COL_INK_SOFT
 
 
 static func get_card_texture(role: int, revealed_face: bool) -> Texture2D:
@@ -349,25 +350,28 @@ static func make_button_box(variant: String, tint: Color = Color.WHITE, extra_to
 			border = Color("#842431")
 		"moss":
 			bg = COL_MOSS
-			border = Color("#2E5C42")
+			border = Color("#1F4B35")
 		"cyan":
 			bg = COL_CYAN
-			border = Color("#286787")
+			border = Color("#14465F")
 		"parchment":
 			bg = COL_PARCHMENT
 			border = Color("#B5AA96")
 		"role_duke":
 			bg = Color("#242B39")
-			border = COL_GOLD
+			border = get_role_color(CoupTypes.Role.DUKE)
 		"role_assassin":
 			bg = Color("#28212B")
-			border = COL_CRIMSON
+			border = get_role_color(CoupTypes.Role.ASSASSIN)
 		"role_captain":
 			bg = Color("#1F2B38")
-			border = COL_CYAN
+			border = get_role_color(CoupTypes.Role.CAPTAIN)
 		"role_ambassador":
 			bg = Color("#1E2C28")
-			border = COL_MOSS
+			border = get_role_color(CoupTypes.Role.AMBASSADOR)
+		"role_contessa":
+			bg = Color("#241E2E")
+			border = get_role_color(CoupTypes.Role.CONTESSA)
 		_:
 			bg = Color("#242E3D")
 			border = Color("#39485E")

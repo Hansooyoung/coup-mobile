@@ -179,7 +179,7 @@ func _ready() -> void:
 
 	_status_lbl = Label.new()
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	MedievalTheme.style_label(_status_lbl, 13, Color("#98A2B0"), MedievalTheme.FONT_UI_MED_PATH)
+	MedievalTheme.style_label(_status_lbl, 13, MedievalTheme.COL_MUTED_LIGHT, MedievalTheme.FONT_UI_MED_PATH)
 	prog_wrap.add_child(_status_lbl)
 
 	set_process(false)

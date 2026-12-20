@@ -504,7 +504,7 @@ func play_coin_delta_popup(anchor_global: Vector2, delta: int) -> void:
 	var lbl: Label = Label.new()
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.text = "+%d" % delta if delta > 0 else str(delta)
-	var col: Color = MedievalTheme.COL_GOLD if delta > 0 else MedievalTheme.COL_CRIMSON
+	var col: Color = MedievalTheme.COL_GOLD if delta > 0 else MedievalTheme.COL_DANGER_TEXT
 	MedievalTheme.style_label(lbl, 22, col, MedievalTheme.FONT_DISPLAY_PATH, 3)
 	add_child(lbl)
 	lbl.global_position = anchor_global + Vector2(22.0, -18.0)
@@ -544,7 +544,7 @@ func play_challenge_spotlight(challenger_name: String, accused_name: String, rol
 	var role_name: String = CoupTypes.get_role_name(role)
 	var head: Label = Label.new()
 	head.text = CoupLocale.t("bluff_caught_hdr" if bluff_caught else "claim_proven_hdr")
-	MedievalTheme.style_label(head, 20, MedievalTheme.COL_CRIMSON if bluff_caught else MedievalTheme.COL_GOLD, MedievalTheme.FONT_UI_BOLD_PATH)
+	MedievalTheme.style_label(head, 20, MedievalTheme.COL_DANGER_TEXT if bluff_caught else MedievalTheme.COL_GOLD, MedievalTheme.FONT_UI_BOLD_PATH)
 	txt_col.add_child(head)
 
 	var body: Label = Label.new()

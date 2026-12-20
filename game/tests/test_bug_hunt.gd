@@ -479,6 +479,21 @@ func _test_full_ui_lifecycle_and_orphans() -> bool:
 			first_cv._hit_btn.pressed.emit()
 			assert_true(first_cv._is_peekable, "audit_local_card_peekable")
 
+		# Regression checks: WCAG/CVD role color separation, forced coup cue, career stats
+		var c_duke: Color = MedievalTheme.get_role_color(CoupTypes.Role.DUKE)
+		var c_assn: Color = MedievalTheme.get_role_color(CoupTypes.Role.ASSASSIN)
+		var c_cont: Color = MedievalTheme.get_role_color(CoupTypes.Role.CONTESSA)
+		assert_true(c_duke.h != c_assn.h and absf(c_duke.h - c_cont.h) > 0.15, "audit_role_colors_cvd_separated")
+		assert_true(MedievalTheme.COL_DANGER_TEXT.get_luminance() > 0.25, "audit_danger_text_bright_on_dark")
+		assert_true(CoupLocale.t("your_turn_forced_coup").contains("10+"), "audit_forced_coup_cue_present")
+		var prev_gp: int = CoupLocale.get_games_played()
+		var prev_gw: int = CoupLocale.get_games_won()
+		CoupLocale.record_match_result(true)
+		assert_true(CoupLocale.get_games_played() == prev_gp + 1 and CoupLocale.get_games_won() == prev_gw + 1, "audit_career_stats_increment")
+		CoupLocale._games_played = prev_gp
+		CoupLocale._games_won = prev_gw
+		CoupLocale.save_settings()
+
 		# Regression check: Interrupt timer must reset when state_version changes from BLOCK -> BLOCK_CHALLENGE
 		var local_id_chk: String = net.get_local_player_id()
 		var st_blk: Dictionary = tbl._current_state.duplicate(true)

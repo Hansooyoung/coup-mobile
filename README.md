@@ -41,7 +41,7 @@ godot --headless --path game --script res://tests/test_coup_engine.gd
 # Scene, asset, chat & 2P-6P seat geometry layout suite (585 assertions)
 godot --headless --path game --script res://tests/test_runner.gd
 
-# 5-layer FSM, 120-match fuzzing, sanitization, locale parity & UI lifecycle suite (5646 assertions)
+# 5-layer FSM, 120-match fuzzing, sanitization, locale parity & UI lifecycle suite (5653 assertions)
 godot --headless --path game --script res://tests/test_bug_hunt.gd
 ```
 

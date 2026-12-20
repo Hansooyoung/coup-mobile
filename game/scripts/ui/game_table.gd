@@ -111,6 +111,7 @@ var _last_ledger_sig: String = ""
 var _action_submitted_ver: int = -1
 var _has_real_chat: bool = false
 var _emote_btns: Array[Array] = []
+var _recorded_game_over: bool = false
 
 
 static func get_opponent_seat_rects(opp_count: int, safe_size: Vector2 = Vector2(1224.0, 672.0)) -> Array[Rect2]:
@@ -332,7 +333,7 @@ func _process(delta: float) -> void:
 			_timer_bar.modulate = Color(1.0, blink, blink, 1.0)
 			if _last_timer_danger != 1:
 				_last_timer_danger = 1
-				_turn_timer_lbl.add_theme_color_override("font_color", MedievalTheme.COL_CRIMSON)
+				_turn_timer_lbl.add_theme_color_override("font_color", MedievalTheme.COL_DANGER_TEXT)
 		else:
 			_last_warn_tick_sec = -1
 			_timer_bar.modulate = Color.WHITE
@@ -363,7 +364,7 @@ func _process(delta: float) -> void:
 			_action_timer_bar.modulate = Color(1.0, ablink, ablink, 1.0)
 			if _last_timer_danger != 1:
 				_last_timer_danger = 1
-				_turn_timer_lbl.add_theme_color_override("font_color", MedievalTheme.COL_CRIMSON)
+				_turn_timer_lbl.add_theme_color_override("font_color", MedievalTheme.COL_DANGER_TEXT)
 		elif _action_remaining <= 8.0:
 			_last_warn_tick_sec = -1
 			_action_timer_bar.modulate = Color(1.0, 0.85, 0.45, 1.0)
@@ -430,6 +431,7 @@ func _reset_match_visuals() -> void:
 	_last_timer_sec = -1
 	_last_timer_danger = -1
 	_last_ledger_sig = ""
+	_recorded_game_over = false
 	_action_submitted_ver = -1
 	_has_real_chat = false
 	_prev_local_coins = -1
@@ -644,6 +646,9 @@ func _render_state(state: Dictionary) -> void:
 	var deck_count: int = int(state.get("deck_count", 0))
 	var turn_num: int = int(state.get("turn_number", 0))
 	var phase_now: int = int(state.get("phase", 0))
+	if phase_now == CoupTypes.Phase.GAME_OVER and not _recorded_game_over:
+		_recorded_game_over = true
+		CoupLocale.record_match_result(str(state.get("winner_id", "")) == local_id)
 	_deck_lbl.text = CoupLocale.t("deck_n", [deck_count])
 	_turn_badge.text = CoupLocale.t("turn_n", [turn_num])
 	if _table_surface != null:
@@ -699,7 +704,7 @@ func _render_local_player(lp: Dictionary, is_my_turn: bool) -> void:
 		var cdelta: int = coins - _prev_local_coins
 		_local_coins_lbl.pivot_offset = _local_coins_lbl.size * 0.5
 		_local_coins_lbl.scale = Vector2(1.25, 1.25)
-		_local_coins_lbl.modulate = MedievalTheme.COL_GOLD if cdelta > 0 else MedievalTheme.COL_CRIMSON
+		_local_coins_lbl.modulate = MedievalTheme.COL_GOLD if cdelta > 0 else MedievalTheme.COL_DANGER_TEXT
 		var ctw: Tween = create_tween().set_parallel(true)
 		ctw.tween_property(_local_coins_lbl, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		ctw.tween_property(_local_coins_lbl, "modulate", MedievalTheme.COL_GOLD, 0.35)
@@ -763,7 +768,15 @@ func _update_banner_and_timer(state: Dictionary, local_id: String, name_lookup: 
 	var msg: String = ""
 	match phase:
 		CoupTypes.Phase.ACTION:
-			msg = CoupLocale.t("your_turn") if cur_pid == local_id else CoupLocale.t("waiting_for", [cur_name])
+			if cur_pid == local_id:
+				var local_coins_now: int = 0
+				for pv: Variant in (state.get("players", []) as Array):
+					if pv is Dictionary and str((pv as Dictionary).get("id", "")) == local_id:
+						local_coins_now = int((pv as Dictionary).get("coins", 0))
+						break
+				msg = CoupLocale.t("your_turn_forced_coup" if local_coins_now >= CoupTypes.MANDATORY_COUP_COINS else "your_turn")
+			else:
+				msg = CoupLocale.t("waiting_for", [cur_name])
 		CoupTypes.Phase.ACTION_CHALLENGE:
 			var act_name: String = CoupLocale.action_name(int(pending.get("action", 0)))
 			var actor_n: String = str(name_lookup.get(str(pending.get("actor_id", "")), CoupLocale.t("player_label")))
@@ -1420,15 +1433,15 @@ func _update_claim_ledger(state: Dictionary, name_lookup: Dictionary) -> void:
 		var claimed_role: int = int(entry.get("claimed_role", entry.get("role", -1)))
 		var dead_warn: String = ""
 		if (etype == "action" or etype == "block") and claimed_role >= 0 and int(dead_counts.get(claimed_role, 0)) >= 3:
-			dead_warn = " [color=#E06D6D][3/3 %s][/color]" % CoupLocale.t("dead_tag")
+			dead_warn = " [color=#F07C88][3/3 %s][/color]" % CoupLocale.t("dead_tag")
 		var col: String = "#F3EFE6"
 		if caught:
-			col = "#E06D6D"
+			col = "#F07C88"
 		elif etype == "block":
-			col = "#D6B678"
+			col = "#E8BA56"
 		elif etype == "lose_card" or etype == "forfeit":
-			col = "#C78080"
-		lines.append("[color=#9EA7B5]T%d[/color] [color=%s]%s[/color]%s" % [turn_num, col, summary, dead_warn])
+			col = "#F07C88"
+		lines.append("[color=#9BA8BA]T%d[/color] [color=%s]%s[/color]%s" % [turn_num, col, summary, dead_warn])
 	_ledger_log.append_text("\n".join(lines) + "\n")
 
 
