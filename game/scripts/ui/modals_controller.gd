@@ -207,6 +207,7 @@ func hide_modal() -> void:
 	_last_interrupt_key = ""
 	_last_exchange_key = ""
 	_last_lose_key = ""
+	_modal_submitted = false
 	_modal_timer_active = false
 	_timer_row.visible = false
 	_vignette_bg.visible = false
@@ -788,6 +789,20 @@ func _format_exposed_hint(state: Dictionary) -> String:
 	return CoupLocale.t("exposed_hint", [", ".join(parts)]) if not parts.is_empty() else ""
 
 
+func _format_local_hand_hint(state: Dictionary, local_id: String) -> String:
+	for pv: Variant in (state.get("players", []) as Array):
+		if pv is Dictionary and str((pv as Dictionary).get("id", "")) == local_id:
+			var held: Array[String] = []
+			for cv: Variant in ((pv as Dictionary).get("cards", []) as Array):
+				if cv is Dictionary and not bool((cv as Dictionary).get("revealed", false)):
+					var r: int = int((cv as Dictionary).get("role", -1))
+					if r >= 0:
+						held.append(CoupTypes.get_role_name(r))
+			if not held.is_empty():
+				return CoupLocale.t("your_cards_hint", [", ".join(held)])
+	return ""
+
+
 func _show_interrupt(phase: int, pending: Dictionary, local_id: String, state_ver: int, name_lookup: Dictionary, state: Dictionary = {}) -> void:
 	var key: String = "%d|%d|%s|%s" % [state_ver, phase, str(pending.get("actor_id", "")), str(pending.get("block", {}))]
 	if _active_mode == "interrupt" and _last_interrupt_key == key and visible:
@@ -796,11 +811,18 @@ func _show_interrupt(phase: int, pending: Dictionary, local_id: String, state_ve
 	_active_mode = "interrupt"
 	_clear_dynamic_rows()
 	_vignette_bg.visible = false
+	var hand_txt: String = _format_local_hand_hint(state, local_id)
 	var exp_txt: String = _format_exposed_hint(state)
-	_sub_lbl.visible = not exp_txt.is_empty()
-	_sub_lbl.text = exp_txt
-	_dialog_panel.custom_minimum_size = Vector2(520.0, 190.0)
-	_scrim.color = Color(0.03, 0.04, 0.06, 0.54)
+	var sub_parts: Array[String] = []
+	if not hand_txt.is_empty():
+		sub_parts.append(hand_txt)
+	if not exp_txt.is_empty():
+		sub_parts.append(exp_txt)
+	var combined_sub: String = "\n".join(sub_parts)
+	_sub_lbl.visible = not combined_sub.is_empty()
+	_sub_lbl.text = combined_sub
+	_dialog_panel.custom_minimum_size = Vector2(520.0, 200.0)
+	_scrim.color = Color(0.03, 0.04, 0.06, 0.44)
 
 	_desc_lbl.visible = true
 	var actor_id: String = str(pending.get("actor_id", ""))
@@ -1097,6 +1119,7 @@ func _open_animated() -> void:
 
 
 func _clear_dynamic_rows() -> void:
+	_modal_submitted = false
 	for box: Node in [_cards_row, _buttons_row, _footer_row]:
 		var children: Array = box.get_children()
 		for c: Node in children:

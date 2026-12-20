@@ -48,9 +48,9 @@ func _draw() -> void:
 	if size.x <= 80.0 or size.y <= 80.0:
 		return
 
-	var outer: Rect2 = Rect2(Vector2(14.0, 12.0), size - Vector2(28.0, 24.0))
-	draw_rect(outer, Color(MedievalTheme.COL_GOLD.r, MedievalTheme.COL_GOLD.g, MedievalTheme.COL_GOLD.b, 0.22), false, 1.2)
-	draw_rect(outer.grow(-6.0), Color(MedievalTheme.COL_MINT.r, MedievalTheme.COL_MINT.g, MedievalTheme.COL_MINT.b, 0.12), false, 1.0)
+	var outer: Rect2 = Rect2(Vector2(12.0, 10.0), size - Vector2(24.0, 20.0))
+	draw_rect(outer, Color(MedievalTheme.COL_GOLD.r, MedievalTheme.COL_GOLD.g, MedievalTheme.COL_GOLD.b, 0.20), false, 1.2)
+	draw_rect(outer.grow(-6.0), Color(MedievalTheme.COL_MINT.r, MedievalTheme.COL_MINT.g, MedievalTheme.COL_MINT.b, 0.11), false, 1.0)
 
 	var center: Vector2 = Vector2(size.x * 0.5, size.y * 0.43)
 	var d_w: float = 176.0

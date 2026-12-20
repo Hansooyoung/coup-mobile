@@ -37,6 +37,8 @@ func _ready() -> void:
 		_audio.set_sfx_volume(CoupLocale.get_sfx_volume())
 		_audio.set_bgm_muted(CoupLocale.is_bgm_muted())
 		_audio.set_sfx_muted(CoupLocale.is_sfx_muted())
+	if _modals != null:
+		_modals.bind_audio(_audio)
 	_curtain.color = Color(0.082, 0.114, 0.149, 0.0)
 	_curtain.visible = false
 

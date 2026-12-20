@@ -264,18 +264,18 @@ func test_landscape_horseshoe_seat_geometry() -> bool:
 	assert_true(table_script != null, "game_table_script_loaded")
 
 	var safe_sizes: Array[Vector2] = [
-		Vector2(1248.0, 702.0),  # 1280x720 - SafeMargin(16,8,16,10)
-		Vector2(1568.0, 702.0),  # 1600x720 (20:9 mobile landscape)
-		Vector2(992.0, 750.0),   # 1024x768 (4:3 tablet)
+		Vector2(1224.0, 672.0),  # 1280x720 - SafeMargin(28,24,28,24)
+		Vector2(1544.0, 672.0),  # 1600x720 (20:9 mobile landscape)
+		Vector2(968.0, 720.0),   # 1024x768 (4:3 tablet)
 	]
 	for safe_sz: Vector2 in safe_sizes:
 		var viewport: Rect2 = Rect2(Vector2.ZERO, safe_sz)
 		var top_bar: Rect2 = Rect2(0.0, 0.0, safe_sz.x, 48.0)
-		var bottom_dock: Rect2 = Rect2(0.0, safe_sz.y - 242.0, safe_sz.x, 242.0)
+		var bottom_dock: Rect2 = Rect2(0.0, safe_sz.y - 228.0, safe_sz.x, 228.0)
 		var center_zone: Rect2 = Rect2(safe_sz.x * 0.5 - 236.0, safe_sz.y * 0.41 - 88.0, 472.0, 216.0)
-		var emote_popover: Rect2 = Rect2(0.0, safe_sz.y - 384.0, 256.0, 132.0)
-		var chat_drawer: Rect2 = Rect2(safe_sz.x * 0.5 - 240.0, safe_sz.y * 0.44 - 125.0, 480.0, 250.0)
-		var ledger_drawer: Rect2 = Rect2(safe_sz.x * 0.5 - 255.0, safe_sz.y * 0.44 - 130.0, 510.0, 260.0)
+		var emote_popover: Rect2 = Rect2(0.0, safe_sz.y - 372.0, 236.0, 132.0)
+		var chat_drawer: Rect2 = Rect2(safe_sz.x * 0.5 - 240.0, safe_sz.y * 0.46 - 125.0, 480.0, 250.0)
+		var ledger_drawer: Rect2 = Rect2(safe_sz.x * 0.5 - 255.0, safe_sz.y * 0.46 - 130.0, 510.0, 260.0)
 		var tag: String = "%dx%d" % [int(safe_sz.x), int(safe_sz.y)]
 
 		assert_true(not emote_popover.intersects(center_zone), "emote_clear_center:" + tag)

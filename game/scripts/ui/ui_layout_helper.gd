@@ -50,14 +50,14 @@ static func apply_safe_area_margins(margin: MarginContainer, base_left: int, bas
 
 
 static func compute_opponent_seat_rects(opp_count: int, safe_size: Vector2) -> Array[Rect2]:
-	var w: float = safe_size.x if safe_size.x > 100.0 else 1248.0
-	var h: float = safe_size.y if safe_size.y > 100.0 else 702.0
-	var pw: float = 238.0 if w >= 1160.0 else 208.0
+	var w: float = safe_size.x if safe_size.x > 100.0 else 1224.0
+	var h: float = safe_size.y if safe_size.y > 100.0 else 672.0
+	var pw: float = 236.0 if w >= 1140.0 else 206.0
 	var ph: float = 104.0
-	var top_y: float = 58.0
-	var mid_y: float = clampf(h * 0.27, 174.0, 214.0)
-	var left_x: float = 4.0
-	var right_x: float = maxf(left_x, w - pw - 4.0)
+	var top_y: float = 62.0
+	var mid_y: float = clampf(h * 0.25, 166.0, 184.0)
+	var left_x: float = 10.0
+	var right_x: float = maxf(left_x, w - pw - 10.0)
 	var mid_cx: float = (w - pw) * 0.5
 
 	match opp_count:
@@ -65,8 +65,8 @@ static func compute_opponent_seat_rects(opp_count: int, safe_size: Vector2) -> A
 			return [Rect2(mid_cx, top_y, pw, ph)]
 		2:
 			return [
-				Rect2(w * 0.27 - pw * 0.5, top_y, pw, ph),
-				Rect2(w * 0.73 - pw * 0.5, top_y, pw, ph),
+				Rect2(w * 0.28 - pw * 0.5, top_y, pw, ph),
+				Rect2(w * 0.72 - pw * 0.5, top_y, pw, ph),
 			]
 		3:
 			return [
@@ -76,18 +76,18 @@ static func compute_opponent_seat_rects(opp_count: int, safe_size: Vector2) -> A
 			]
 		4:
 			return [
-				Rect2(left_x, mid_y + 12.0, pw, ph),
-				Rect2(w * 0.33 - pw * 0.5, top_y, pw, ph),
-				Rect2(w * 0.67 - pw * 0.5, top_y, pw, ph),
-				Rect2(right_x, mid_y + 12.0, pw, ph),
+				Rect2(left_x, mid_y + 10.0, pw, ph),
+				Rect2(w * 0.34 - pw * 0.5, top_y, pw, ph),
+				Rect2(w * 0.66 - pw * 0.5, top_y, pw, ph),
+				Rect2(right_x, mid_y + 10.0, pw, ph),
 			]
 		5:
 			return [
-				Rect2(left_x, mid_y + 20.0, pw, ph),
-				Rect2(w * 0.27 - pw * 0.5, top_y + 8.0, pw, ph),
+				Rect2(left_x, mid_y + 14.0, pw, ph),
+				Rect2(w * 0.28 - pw * 0.5, top_y + 8.0, pw, ph),
 				Rect2(mid_cx, top_y, pw, ph),
-				Rect2(w * 0.73 - pw * 0.5, top_y + 8.0, pw, ph),
-				Rect2(right_x, mid_y + 20.0, pw, ph),
+				Rect2(w * 0.72 - pw * 0.5, top_y + 8.0, pw, ph),
+				Rect2(right_x, mid_y + 14.0, pw, ph),
 			]
 		_:
 			return []

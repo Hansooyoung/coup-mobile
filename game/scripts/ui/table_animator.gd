@@ -275,8 +275,8 @@ func _drain_next_toast() -> void:
 		toast_panel.custom_minimum_size.x = max_w
 		toast_panel.reset_size()
 	var w: float = clampf(toast_panel.size.x, 260.0, max_w)
-	var toast_y_start: float = maxf(180.0, size.y - 284.0)
-	var toast_y_end: float = maxf(168.0, size.y - 296.0)
+	var toast_y_start: float = clampf(size.y - 310.0, 180.0, 412.0)
+	var toast_y_end: float = clampf(size.y - 324.0, 168.0, 398.0)
 	toast_panel.position = Vector2((size.x - w) * 0.5, toast_y_start)
 	toast_panel.modulate.a = 0.0
 	var tw: Tween = create_tween()
@@ -369,8 +369,9 @@ func play_action_declaration(from_pos: Vector2, to_pos: Vector2, action: int, ro
 	add_child(pill)
 	pill.reset_size()
 	var table_mid: Vector2 = Vector2(size.x * 0.5, 290.0)
-	var start_center: Vector2 = from_pos.lerp(table_mid, 0.25)
-	var drift_center: Vector2 = from_pos.lerp(table_mid, 0.48) + Vector2(0.0, -14.0)
+	var is_bottom_actor: bool = from_pos.y > size.y * 0.55
+	var start_center: Vector2 = from_pos.lerp(table_mid, 0.48 if is_bottom_actor else 0.25)
+	var drift_center: Vector2 = from_pos.lerp(table_mid, 0.68 if is_bottom_actor else 0.48) + Vector2(0.0, -14.0)
 	pill.pivot_offset = pill.size * 0.5
 	pill.global_position = _clamp_overlay_pos(start_center - pill.size * 0.5, pill.size)
 	pill.scale = Vector2(0.55, 0.55)
@@ -406,7 +407,7 @@ func play_seat_badge(anchor_global: Vector2, text: String, tone: String = "slate
 	pill.add_child(lbl)
 	add_child(pill)
 	pill.reset_size()
-	var y_off: float = 54.0 if anchor_global.y < 175.0 else -58.0
+	var y_off: float = 42.0 if anchor_global.y < 175.0 else -54.0
 	var pos: Vector2 = _clamp_overlay_pos(anchor_global + Vector2(-pill.size.x * 0.5, y_off), pill.size)
 	pill.global_position = pos
 	pill.pivot_offset = pill.size * 0.5
@@ -415,7 +416,7 @@ func play_seat_badge(anchor_global: Vector2, text: String, tone: String = "slate
 	var tw: Tween = create_tween()
 	tw.tween_property(pill, "modulate:a", 1.0, 0.12)
 	tw.parallel().tween_property(pill, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(pill, "global_position:y", pos.y + (8.0 if anchor_global.y < 175.0 else -10.0), 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(pill, "global_position:y", pos.y + (6.0 if anchor_global.y < 175.0 else -8.0), 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(0.55)
 	tw.tween_property(pill, "modulate:a", 0.0, 0.22)
 	tw.tween_callback(pill.queue_free)
@@ -506,11 +507,11 @@ func play_coin_delta_popup(anchor_global: Vector2, delta: int) -> void:
 	var col: Color = MedievalTheme.COL_GOLD if delta > 0 else MedievalTheme.COL_CRIMSON
 	MedievalTheme.style_label(lbl, 22, col, MedievalTheme.FONT_DISPLAY_PATH, 3)
 	add_child(lbl)
-	lbl.global_position = anchor_global - Vector2(18.0, 22.0)
+	lbl.global_position = anchor_global + Vector2(22.0, -18.0)
 	lbl.scale = Vector2(0.6, 0.6)
 	var tw: Tween = create_tween()
 	tw.tween_property(lbl, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(lbl, "global_position:y", anchor_global.y - 54.0, 0.72).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(lbl, "global_position:y", anchor_global.y - 46.0, 0.72).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(lbl, "modulate:a", 0.0, 0.22)
 	tw.tween_callback(lbl.queue_free)
 

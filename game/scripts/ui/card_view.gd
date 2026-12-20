@@ -19,6 +19,7 @@ var is_revealed: bool = false
 var is_mini: bool = false
 var _is_selectable: bool = false
 var _is_selected: bool = false
+var _is_peekable: bool = false
 var _shader_mat: ShaderMaterial
 var _active_tween: Tween
 var _burn_tween: Tween
@@ -76,8 +77,8 @@ func set_selectable(enabled: bool, selected: bool = false) -> void:
 	var changed_sel: bool = (_is_selected != selected)
 	_is_selectable = enabled
 	_is_selected = selected
-	_hit_btn.disabled = not enabled
-	_hit_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if enabled else Control.CURSOR_ARROW
+	_hit_btn.disabled = not (_is_selectable or _is_peekable)
+	_hit_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if (_is_selectable or _is_peekable) else Control.CURSOR_ARROW
 	_apply_outline_style(enabled)
 	if not enabled:
 		if _hover_tween != null and _hover_tween.is_valid():
@@ -94,6 +95,12 @@ func set_selectable(enabled: bool, selected: bool = false) -> void:
 		_hover_tween = create_tween().set_parallel(true)
 		_hover_tween.tween_property(self, "scale", target_s, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_hover_tween.tween_property(_art_rect, "position:y", target_y, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func set_peekable(enabled: bool) -> void:
+	_is_peekable = enabled
+	_hit_btn.disabled = not (_is_selectable or _is_peekable)
+	_hit_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if (_is_selectable or _is_peekable) else Control.CURSOR_ARROW
 
 
 func focus_card() -> void:
@@ -199,7 +206,7 @@ func _on_hit_pressed() -> void:
 	if _hover_tween != null and _hover_tween.is_valid():
 		_hover_tween.kill()
 		_hover_tween = null
-	if _is_selectable:
+	if _is_selectable or _is_peekable:
 		card_pressed.emit(card_index)
 
 

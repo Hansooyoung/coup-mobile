@@ -113,7 +113,7 @@ var _has_real_chat: bool = false
 var _emote_btns: Array[Array] = []
 
 
-static func get_opponent_seat_rects(opp_count: int, safe_size: Vector2 = Vector2(1248.0, 702.0)) -> Array[Rect2]:
+static func get_opponent_seat_rects(opp_count: int, safe_size: Vector2 = Vector2(1224.0, 672.0)) -> Array[Rect2]:
 	return UiLayoutHelper.compute_opponent_seat_rects(opp_count, safe_size)
 
 
@@ -121,7 +121,7 @@ func _ready() -> void:
 	if theme == null:
 		theme = MedievalTheme.build_global_theme()
 	_bot_rng.randomize()
-	UiLayoutHelper.attach_safe_area(_safe_margin, 16, 8, 16, 14)
+	UiLayoutHelper.attach_safe_area(_safe_margin, 28, 24, 28, 24)
 	_hud_root.resized.connect(_relayout_seats)
 
 	_treasury_dish.texture = MedievalTheme.get_tex("res://assets/arena/treasury_dish.png")
@@ -150,7 +150,7 @@ func _ready() -> void:
 	MedievalTheme.style_label(_target_hint_lbl, 18, MedievalTheme.COL_MINT_BRIGHT, MedievalTheme.FONT_DISPLAY_PATH, 2, true)
 
 	_local_stats_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 16.0, 12.0))
-	_actions_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 20.0, 14.0))
+	_actions_panel.add_theme_stylebox_override("panel", MedievalTheme.make_panel_box("wood", 22.0, 16.0))
 
 	MedievalTheme.style_label(_local_name_lbl, 17, MedievalTheme.COL_PARCHMENT_LIGHT, MedievalTheme.FONT_DISPLAY_PATH)
 	MedievalTheme.style_label(_local_coins_lbl, 24, MedievalTheme.COL_GOLD, MedievalTheme.FONT_DISPLAY_PATH, 0, true)
@@ -250,7 +250,14 @@ func _apply_locale_texts() -> void:
 	else:
 		_chat_toggle_btn.text = CoupLocale.t("chat")
 	_treasury_lbl.text = CoupLocale.t("treasury")
-	_hand_title_lbl.text = CoupLocale.t("your_hand")
+	var lp_alive: bool = true
+	if not _current_state.is_empty() and _net != null:
+		var lid: String = _net.get_local_player_id()
+		for pv: Variant in (_current_state.get("players", []) as Array):
+			if pv is Dictionary and str((pv as Dictionary).get("id", "")) == lid:
+				lp_alive = bool((pv as Dictionary).get("alive", true))
+				break
+	_hand_title_lbl.text = CoupLocale.t("your_hand" if lp_alive else "spectating_hand")
 	_chat_title_lbl.text = CoupLocale.t("table_chat")
 	_chat_input.placeholder_text = CoupLocale.t("chat_ph")
 	_send_chat_btn.text = CoupLocale.t("send")
@@ -489,8 +496,25 @@ func _build_local_cards() -> void:
 		cv.rest_rotation_deg = rest_rot
 		cv.position = rest_p
 		cv.rotation_degrees = rest_rot
+		cv.card_pressed.connect(_on_local_card_tapped)
 		_local_cards_box.add_child(cv)
+		cv.set_peekable(true)
 		_local_card_views.append(cv)
+
+
+func _on_local_card_tapped(card_idx: int) -> void:
+	if card_idx < 0 or card_idx >= _local_card_views.size():
+		return
+	var cv: CardView = _local_card_views[card_idx]
+	if not is_instance_valid(cv) or cv.current_role < 0:
+		return
+	_play_sfx("card_place")
+	var pop: Tween = cv.create_tween()
+	pop.tween_property(cv, "scale", Vector2(1.06, 1.06), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	pop.tween_property(cv, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var r_name: String = CoupTypes.get_role_name(cv.current_role)
+	var summary: String = CoupLocale.t("role_summary_fmt", [r_name, CoupLocale.role_action(cv.current_role), CoupLocale.role_counter(cv.current_role)])
+	_animator.push_toast(summary, "info")
 
 
 func _build_action_buttons() -> void:
@@ -683,6 +707,8 @@ func _render_local_player(lp: Dictionary, is_my_turn: bool) -> void:
 
 	_local_avatar_tex.texture = MedievalTheme.get_avatar_texture(_local_avatar_key, false, 0)
 	var alive: bool = bool(lp.get("alive", true))
+	_hand_title_lbl.text = CoupLocale.t("your_hand" if alive else "spectating_hand")
+	_hand_title_lbl.add_theme_color_override("font_color", MedievalTheme.COL_MUTED_LIGHT if alive else Color("#E58B94"))
 	var active_turn: bool = is_my_turn and alive and int(_current_state.get("phase", 0)) == CoupTypes.Phase.ACTION
 	var frame_state: String = "eliminated" if not alive else ("active" if is_my_turn else "normal")
 	MedievalTheme.style_avatar_ring(_local_avatar_frame, _local_avatar_box, frame_state)
@@ -812,6 +838,8 @@ func _update_banner_and_timer(state: Dictionary, local_id: String, name_lookup: 
 func _update_action_buttons(state: Dictionary, lp: Dictionary, is_my_turn: bool) -> void:
 	var phase: int = int(state.get("phase", 0))
 	var alive: bool = bool(lp.get("alive", true))
+	_hand_title_lbl.text = CoupLocale.t("your_hand" if alive else "spectating_hand")
+	_hand_title_lbl.add_theme_color_override("font_color", MedievalTheme.COL_MUTED_LIGHT if alive else Color("#E58B94"))
 	var coins: int = int(lp.get("coins", 0))
 	var local_id: String = str(lp.get("id", ""))
 	var has_steal_target: bool = false
@@ -1120,10 +1148,13 @@ func _dispatch_state_events(state: Dictionary) -> void:
 					if _audio != null:
 						_audio.play_sfx("eliminated", true)
 			"toast":
-				var txt: String = CoupLocale.format_toast_event(ev, names_map)
 				var reason: String = str(ev.get("reason", ""))
+				var show_reasons: Array[String] = ["bluff_caught", "block_bluff_caught", "assassinate_refund", "double_loss", "eliminated", "forfeit", "game_over"]
+				if not (reason in show_reasons):
+					continue
+				var txt: String = CoupLocale.format_toast_event(ev, names_map)
 				var tone: String = "info"
-				if reason == "assassinate_refund":
+				if reason == "assassinate_refund" or reason == "game_over":
 					tone = "good"
 				elif reason == "bluff_caught" or reason == "block_bluff_caught" or reason == "eliminated" or reason == "double_loss" or reason == "forfeit":
 					tone = "warn"
@@ -1287,7 +1318,7 @@ func _build_social_bar_and_chat() -> void:
 	for em_key: String in emotes:
 		var eb: Button = Button.new()
 		eb.text = CoupLocale.t(em_key)
-		eb.custom_minimum_size = Vector2(72.0, 48.0)
+		eb.custom_minimum_size = Vector2(60.0, 48.0)
 		eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		MedievalTheme.style_button(eb, "slate", 12)
 		var captured_key: String = em_key

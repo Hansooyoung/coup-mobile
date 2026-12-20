@@ -61,7 +61,7 @@ func _ready() -> void:
 	CoupLocale.ensure_loaded()
 	if theme == null:
 		theme = MedievalTheme.build_global_theme()
-	UiLayoutHelper.attach_safe_area($SafeMargin as MarginContainer, 36, 24, 36, 26)
+	UiLayoutHelper.attach_safe_area($SafeMargin as MarginContainer, 42, 28, 42, 28)
 
 	$BgRect.visible = false
 	$CloudsLayer.visible = false

@@ -420,7 +420,12 @@ static func style_button(btn: Button, variant: String, font_size: int = 17, use_
 	btn.add_theme_stylebox_override("hover", make_button_box(variant, Color(1.08, 1.08, 1.08, 1.0), 0.0))
 	btn.add_theme_stylebox_override("pressed", make_button_box(variant, Color(0.88, 0.88, 0.88, 1.0), 2.0))
 	btn.add_theme_stylebox_override("disabled", make_button_box("disabled", Color.WHITE, 0.0))
-	btn.add_theme_stylebox_override("focus", make_button_box(variant, Color(1.05, 1.05, 1.05, 1.0), 0.0))
+	var focus_ring: StyleBoxFlat = StyleBoxFlat.new()
+	focus_ring.draw_center = false
+	focus_ring.border_color = COL_GOLD
+	focus_ring.set_border_width_all(2)
+	focus_ring.set_corner_radius_all(12)
+	btn.add_theme_stylebox_override("focus", focus_ring)
 
 	var font_path: String = FONT_DISPLAY_PATH if use_display else FONT_UI_BOLD_PATH
 	btn.add_theme_font_override("font", get_font(font_path))

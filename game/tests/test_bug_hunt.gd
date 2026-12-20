@@ -470,9 +470,14 @@ func _test_full_ui_lifecycle_and_orphans() -> bool:
 
 		modals.show_rules_cheat_sheet("tour", 1)
 		assert_true(modals.is_showing_rules() and modals.visible, "audit_quick_guide_opens")
+		modals._disable_action_inputs()
 		tbl._on_host_disconnected()
-		assert_true(modals.is_showing_host_left() and modals.visible, "audit_host_left_modal_opens")
+		assert_true(modals.is_showing_host_left() and modals.visible and not modals._modal_submitted, "audit_host_left_modal_opens_unlocked")
 		modals.hide_modal()
+		if not tbl._local_card_views.is_empty():
+			var first_cv: CardView = tbl._local_card_views[0]
+			first_cv._hit_btn.pressed.emit()
+			assert_true(first_cv._is_peekable, "audit_local_card_peekable")
 
 		# Regression check: Interrupt timer must reset when state_version changes from BLOCK -> BLOCK_CHALLENGE
 		var local_id_chk: String = net.get_local_player_id()

@@ -50,7 +50,7 @@ var _connecting: bool = false
 func _ready() -> void:
 	if theme == null:
 		theme = MedievalTheme.build_global_theme()
-	UiLayoutHelper.attach_safe_area($SafeMargin as MarginContainer, 34, 22, 34, 22)
+	UiLayoutHelper.attach_safe_area($SafeMargin as MarginContainer, 40, 26, 40, 26)
 	_bg_rect.visible = false
 	var tint_rect: ColorRect = get_node_or_null("Tint") as ColorRect
 	if tint_rect != null:
@@ -491,6 +491,11 @@ func _refresh_room_controls_state(in_room: bool, is_host: bool) -> void:
 	_bot_bar.visible = in_room and is_host
 	_start_btn.visible = in_room and is_host
 	_leave_btn.visible = in_room
+	if in_room:
+		if is_host and _start_btn.visible:
+			_start_btn.grab_focus()
+		elif _leave_btn.visible:
+			_leave_btn.grab_focus()
 
 
 func _play_click() -> void:
