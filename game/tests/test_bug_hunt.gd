@@ -448,6 +448,32 @@ func _test_full_ui_lifecycle_and_orphans() -> bool:
 		CoupLocale.set_player_name("Player")
 		modals.hide_modal()
 
+		# Regression checks: volume buses, haptics pref, Quick Guide tabs, Host Dropped modal, error localization
+		var ac_chk: AudioController = _main_inst.get_node_or_null("AudioController") as AudioController
+		assert_true(ac_chk != null, "audit_audio_controller_present")
+		if ac_chk != null:
+			ac_chk.set_bgm_volume(0.5)
+			ac_chk.set_sfx_volume(0.25)
+			assert_true(absf(ac_chk.get_bgm_volume() - 0.5) < 0.01 and absf(ac_chk.get_sfx_volume() - 0.25) < 0.01, "audit_audio_volume_setters")
+			ac_chk.set_bgm_volume(1.0)
+			ac_chk.set_sfx_volume(1.0)
+		CoupLocale.set_haptics_enabled(false)
+		assert_true(not CoupLocale.is_haptics_enabled(), "audit_haptics_toggle_off")
+		CoupLocale.set_haptics_enabled(true)
+		assert_true(CoupLocale.is_haptics_enabled(), "audit_haptics_toggle_on")
+
+		CoupLocale.set_locale("id")
+		assert_true(CoupLocale.localize_error("k:err_room_full").contains("penuh"), "audit_err_key_id")
+		assert_true(CoupLocale.localize_error("Wait for your turn").contains("giliranmu"), "audit_err_engine_id")
+		CoupLocale.set_locale("en")
+		assert_true(CoupLocale.localize_error("k:err_room_full").contains("full"), "audit_err_key_en")
+
+		modals.show_rules_cheat_sheet("tour", 1)
+		assert_true(modals.is_showing_rules() and modals.visible, "audit_quick_guide_opens")
+		tbl._on_host_disconnected()
+		assert_true(modals.is_showing_host_left() and modals.visible, "audit_host_left_modal_opens")
+		modals.hide_modal()
+
 		# Regression check: Interrupt timer must reset when state_version changes from BLOCK -> BLOCK_CHALLENGE
 		var local_id_chk: String = net.get_local_player_id()
 		var st_blk: Dictionary = tbl._current_state.duplicate(true)

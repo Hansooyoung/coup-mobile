@@ -5,6 +5,8 @@ extends Node
 
 const BUS_BGM: StringName = &"BGM"
 const BUS_SFX: StringName = &"SFX"
+const BGM_BASE_DB: float = -4.0
+const SFX_BASE_DB: float = 0.0
 
 const BGM_TRACKS: Dictionary = {
 	"menu": "res://assets/audio/bgm/bgm_menu_lute.wav",
@@ -65,6 +67,8 @@ var _duck_tween: Tween
 var _bgm_fade_tween: Tween
 var _muted_bgm: bool = false
 var _muted_sfx: bool = false
+var _bgm_volume: float = 1.0
+var _sfx_volume: float = 1.0
 var _app_paused: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -210,16 +214,40 @@ func duck_bgm_momentarily() -> void:
 
 func set_bgm_muted(muted: bool) -> void:
 	_muted_bgm = muted
-	var idx: int = AudioServer.get_bus_index(BUS_BGM)
-	if idx >= 0:
-		AudioServer.set_bus_mute(idx, _muted_bgm)
+	_apply_bus_audio(BUS_BGM, BGM_BASE_DB, _bgm_volume, _muted_bgm)
 
 
 func set_sfx_muted(muted: bool) -> void:
 	_muted_sfx = muted
-	var idx: int = AudioServer.get_bus_index(BUS_SFX)
-	if idx >= 0:
-		AudioServer.set_bus_mute(idx, _muted_sfx)
+	_apply_bus_audio(BUS_SFX, SFX_BASE_DB, _sfx_volume, _muted_sfx)
+
+
+func set_bgm_volume(vol: float) -> void:
+	_bgm_volume = clampf(vol, 0.0, 1.0)
+	_apply_bus_audio(BUS_BGM, BGM_BASE_DB, _bgm_volume, _muted_bgm)
+
+
+func get_bgm_volume() -> float:
+	return _bgm_volume
+
+
+func set_sfx_volume(vol: float) -> void:
+	_sfx_volume = clampf(vol, 0.0, 1.0)
+	_apply_bus_audio(BUS_SFX, SFX_BASE_DB, _sfx_volume, _muted_sfx)
+
+
+func get_sfx_volume() -> float:
+	return _sfx_volume
+
+
+func _apply_bus_audio(bus_name: StringName, base_db: float, vol: float, muted: bool) -> void:
+	var idx: int = AudioServer.get_bus_index(bus_name)
+	if idx < 0:
+		return
+	var is_silent: bool = muted or vol <= 0.001
+	AudioServer.set_bus_mute(idx, is_silent)
+	if not is_silent:
+		AudioServer.set_bus_volume_db(idx, base_db + linear_to_db(clampf(vol, 0.001, 1.0)))
 
 
 func is_bgm_muted() -> bool:

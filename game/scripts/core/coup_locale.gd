@@ -11,6 +11,9 @@ static var _player_name: String = "Player"
 static var _avatar_key: String = "bard"
 static var _bgm_muted: bool = false
 static var _sfx_muted: bool = false
+static var _bgm_volume: float = 1.0
+static var _sfx_volume: float = 1.0
+static var _haptics_enabled: bool = true
 static var _listeners: Array[Callable] = []
 
 const STRINGS: Dictionary = {
@@ -211,6 +214,34 @@ const STRINGS: Dictionary = {
 		"emote_uhoh": "Uh oh",
 		"emote_gg": "GG!",
 		"exposed_hint": "Exposed: %s",
+		"haptics_lbl": "Vibration",
+		"haptics_on": "Haptics: On",
+		"haptics_off": "Haptics: Off",
+		"host_left_title": "Host Disconnected",
+		"host_left_desc": "The match host left or closed the room.",
+		"guide_tab_roles": "Role Sheet",
+		"guide_tab_tour": "Quick Guide",
+		"guide_step_fmt": "Step %d of %d",
+		"guide_prev": "Back",
+		"guide_next": "Next",
+		"guide_s1_title": "Hidden Cards & Bluffing",
+		"guide_s1_body": "Start with 2 hidden cards and 2 coins.\nYou can claim any role action, even without holding that card.",
+		"guide_s2_title": "Challenge & Block",
+		"guide_s2_body": "Doubt a claim? Tap Challenge. Whoever is wrong loses 1 card.\nDuke, Captain, Ambassador, and Contessa can Block incoming moves.",
+		"guide_s3_title": "Coup & Victory",
+		"guide_s3_body": "Pay 7 coins for Coup to eliminate 1 card directly (unblockable).\nWith 10+ coins, Coup is mandatory. Last survivor wins.",
+		"err_port_unavailable": "Port %d is unavailable right now.",
+		"err_connect_host": "Could not connect to %s:%d.",
+		"err_conn_timeout": "Connection to host timed out or failed.",
+		"err_match_in_progress": "Match already in progress.",
+		"err_room_full": "Room is full.",
+		"err_match_inactive": "Match is not active.",
+		"err_invalid_action": "Invalid action.",
+		"err_invalid_pass": "Cannot pass right now.",
+		"err_invalid_challenge": "Cannot challenge right now.",
+		"err_invalid_block": "Cannot block right now.",
+		"err_invalid_card": "Invalid card selection.",
+		"err_invalid_exchange": "Invalid exchange selection.",
 	},
 	"id": {
 		"tagline": "Gertak, Curi, Bertahan",
@@ -409,6 +440,34 @@ const STRINGS: Dictionary = {
 		"emote_uhoh": "Gawat",
 		"emote_gg": "GG!",
 		"exposed_hint": "Terbuka: %s",
+		"haptics_lbl": "Getaran",
+		"haptics_on": "Getar: Nyala",
+		"haptics_off": "Getar: Mati",
+		"host_left_title": "Host Terputus",
+		"host_left_desc": "Host keluar dari permainan atau menutup room.",
+		"guide_tab_roles": "Daftar Peran",
+		"guide_tab_tour": "Panduan Cepat",
+		"guide_step_fmt": "Langkah %d dari %d",
+		"guide_prev": "Sebelumnya",
+		"guide_next": "Lanjut",
+		"guide_s1_title": "Kartu Rahasia & Gertakan",
+		"guide_s1_body": "Kamu mulai dengan 2 kartu tertutup dan 2 koin.\nKamu bebas mengklaim aksi peran apa pun, meski tidak punya kartunya.",
+		"guide_s2_title": "Tantang & Blokir",
+		"guide_s2_body": "Ragu sama klaim lawan? Ketuk Tantang. Pihak yang salah kehilangan 1 kartu.\nDuke, Captain, Ambassador, dan Contessa bisa dipakai untuk Blokir.",
+		"guide_s3_title": "Kudeta & Kemenangan",
+		"guide_s3_body": "Bayar 7 koin untuk Kudeta dan buang 1 kartu lawan (tak bisa diblokir).\nJika punya 10+ koin, Kudeta wajib dipilih. Pemain terakhir yang bertahan menang.",
+		"err_port_unavailable": "Port %d sedang tidak tersedia.",
+		"err_connect_host": "Gagal terhubung ke %s:%d.",
+		"err_conn_timeout": "Koneksi ke host habis waktu atau gagal.",
+		"err_match_in_progress": "Permainan sedang berlangsung.",
+		"err_room_full": "Room sudah penuh.",
+		"err_match_inactive": "Permainan sedang tidak aktif.",
+		"err_invalid_action": "Aksi tidak valid.",
+		"err_invalid_pass": "Tidak bisa lewat saat ini.",
+		"err_invalid_challenge": "Tidak bisa menantang saat ini.",
+		"err_invalid_block": "Tidak bisa memblokir saat ini.",
+		"err_invalid_card": "Pilihan kartu tidak valid.",
+		"err_invalid_exchange": "Pilihan tukar kartu tidak valid.",
 	},
 }
 
@@ -427,6 +486,9 @@ static func ensure_loaded() -> void:
 		_avatar_key = av if av in MedievalTheme.HUMAN_AVATARS else "bard"
 		_bgm_muted = bool(cfg.get_value("profile", "bgm_muted", false))
 		_sfx_muted = bool(cfg.get_value("profile", "sfx_muted", false))
+		_bgm_volume = clampf(float(cfg.get_value("profile", "bgm_volume", 1.0)), 0.0, 1.0)
+		_sfx_volume = clampf(float(cfg.get_value("profile", "sfx_volume", 1.0)), 0.0, 1.0)
+		_haptics_enabled = bool(cfg.get_value("profile", "haptics_enabled", true))
 
 
 static func save_settings() -> void:
@@ -437,6 +499,9 @@ static func save_settings() -> void:
 	cfg.set_value("profile", "avatar_key", _avatar_key)
 	cfg.set_value("profile", "bgm_muted", _bgm_muted)
 	cfg.set_value("profile", "sfx_muted", _sfx_muted)
+	cfg.set_value("profile", "bgm_volume", _bgm_volume)
+	cfg.set_value("profile", "sfx_volume", _sfx_volume)
+	cfg.set_value("profile", "haptics_enabled", _haptics_enabled)
 	cfg.save(SETTINGS_PATH)
 
 
@@ -539,6 +604,114 @@ static func set_sfx_muted(muted: bool) -> void:
 	_sfx_muted = muted
 	save_settings()
 	_notify_listeners()
+
+
+static func get_bgm_volume() -> float:
+	ensure_loaded()
+	return _bgm_volume
+
+
+static func set_bgm_volume(vol: float, persist: bool = true) -> void:
+	ensure_loaded()
+	_bgm_volume = clampf(vol, 0.0, 1.0)
+	if persist:
+		save_settings()
+		_notify_listeners()
+
+
+static func get_sfx_volume() -> float:
+	ensure_loaded()
+	return _sfx_volume
+
+
+static func set_sfx_volume(vol: float, persist: bool = true) -> void:
+	ensure_loaded()
+	_sfx_volume = clampf(vol, 0.0, 1.0)
+	if persist:
+		save_settings()
+		_notify_listeners()
+
+
+static func is_haptics_enabled() -> bool:
+	ensure_loaded()
+	return _haptics_enabled
+
+
+static func set_haptics_enabled(enabled: bool) -> void:
+	ensure_loaded()
+	_haptics_enabled = enabled
+	save_settings()
+	_notify_listeners()
+
+
+static func localize_error(raw: String) -> String:
+	ensure_loaded()
+	var clean: String = raw.strip_edges()
+	if clean.is_empty():
+		return ""
+	if clean.begins_with("k:"):
+		var key: String = clean.substr(2)
+		return t(key)
+	var direct_map: Dictionary = {
+		"Match already in progress": "err_match_in_progress",
+		"Match already in progress.": "err_match_in_progress",
+		"Room is full": "err_room_full",
+		"Room is full.": "err_room_full",
+		"Match is not active": "err_match_inactive",
+		"Invalid action": "err_invalid_action",
+		"Invalid pass": "err_invalid_pass",
+		"Invalid challenge": "err_invalid_challenge",
+		"Invalid block": "err_invalid_block",
+		"Invalid card selection": "err_invalid_card",
+		"Invalid exchange": "err_invalid_exchange",
+		"Cannot pass right now": "err_invalid_pass",
+		"Connection to host timed out or failed": "err_conn_timeout",
+	}
+	if direct_map.has(clean):
+		return t(str(direct_map[clean]))
+	if _locale == "en":
+		return clean
+	var id_exact: Dictionary = {
+		"Wait for your turn": "Tunggu giliranmu.",
+		"Eliminated player cannot act": "Pemain yang sudah gugur tidak bisa beraksi.",
+		"Player is no longer at the table": "Pemain sudah tidak ada di meja.",
+		"Invalid action selected": "Aksi yang dipilih tidak valid.",
+		"You must Coup when holding 10 or more coins": "Wajib Kudeta saat punya 10 koin atau lebih.",
+		"Selected opponent is already eliminated": "Lawan yang dipilih sudah gugur.",
+		"Target has no coins to steal": "Target tidak punya koin untuk dicuri.",
+		"You cannot respond right now": "Kamu tidak bisa merespons saat ini.",
+		"Already responded": "Sudah merespons.",
+		"Nothing to challenge right now": "Tidak ada klaim untuk ditantang saat ini.",
+		"You cannot challenge right now": "Kamu tidak bisa menantang saat ini.",
+		"Cannot block right now": "Tidak bisa memblokir saat ini.",
+		"You cannot block this action": "Kamu tidak bisa memblokir aksi ini.",
+		"Not choosing a card to lose right now": "Sedang tidak dalam tahap membuang kartu.",
+		"Wait for the other player to choose": "Tunggu pemain lain memilih.",
+		"Player not found": "Pemain tidak ditemukan.",
+		"Invalid card selected": "Kartu yang dipilih tidak valid.",
+		"That card is already revealed": "Kartu itu sudah terbuka.",
+		"Not exchanging cards right now": "Sedang tidak dalam tahap tukar kartu.",
+		"Only the active player can confirm Exchange": "Hanya pemain aktif yang bisa mengonfirmasi Tukar Kartu.",
+		"Player is unavailable": "Pemain tidak tersedia.",
+		"Selected card is unavailable": "Kartu yang dipilih tidak tersedia.",
+		"Select distinct cards": "Pilih kartu yang berbeda.",
+		"Player is already eliminated": "Pemain sudah tereliminasi.",
+		"Every player must have a non-empty id": "Setiap pemain harus memiliki ID yang valid.",
+	}
+	if id_exact.has(clean):
+		return str(id_exact[clean])
+	if clean.begins_with("Not enough coins for "):
+		return "Koin tidak cukup untuk %s." % clean.substr(21)
+	if clean.begins_with("Choose a valid opponent for "):
+		return "Pilih lawan yang valid untuk %s." % clean.substr(28)
+	if clean.begins_with("Wait for the current step ("):
+		return "Tunggu langkah saat ini selesai."
+	if clean.begins_with("Select ") and clean.ends_with(" to keep"):
+		var count_str: String = clean.substr(7, 1)
+		return "Pilih %s kartu untuk dipertahankan." % count_str
+	if clean.contains(" cannot block "):
+		return "Peran tersebut tidak dapat memblokir aksi ini."
+	return clean
 
 
 static func t(key: String, args: Array = []) -> String:

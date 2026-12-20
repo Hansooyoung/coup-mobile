@@ -94,5 +94,5 @@ static func compute_opponent_seat_rects(opp_count: int, safe_size: Vector2) -> A
 
 
 static func haptic_ms(duration_ms: int) -> void:
-	if duration_ms > 0 and OS.has_feature("mobile"):
+	if duration_ms > 0 and OS.has_feature("mobile") and CoupLocale.is_haptics_enabled():
 		Input.vibrate_handheld(duration_ms)

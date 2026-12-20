@@ -941,11 +941,22 @@ func _on_action_rejected(reason: String) -> void:
 	_render_state(_current_state)
 	if _audio != null:
 		_audio.play_sfx("error")
-	_animator.push_toast(reason, "warn")
+	_animator.push_toast(CoupLocale.localize_error(reason), "warn")
 
 
 func _on_host_disconnected() -> void:
-	_animator.push_toast(CoupLocale.t("host_left"), "warn")
+	_interrupt_active = false
+	_action_timer_active = false
+	_pending_target_action = -1
+	_animator.set_target_beam(Vector2.ZERO, Vector2.ZERO, false)
+	if _target_hint_lbl != null:
+		_target_hint_lbl.visible = false
+	if _audio != null:
+		_audio.play_sfx("error")
+	if _modals != null:
+		_modals.show_host_disconnected_modal()
+	else:
+		_animator.push_toast(CoupLocale.t("host_left"), "warn")
 
 
 func _dispatch_state_events(state: Dictionary) -> void:

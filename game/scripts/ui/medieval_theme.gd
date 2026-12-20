@@ -536,4 +536,28 @@ static func build_global_theme() -> Theme:
 	theme.set_color("font_pressed_color", "Button", COL_PARCHMENT_LIGHT)
 	theme.set_font("font", "Button", default_font)
 	theme.set_font_size("font_size", "Button", 16)
+
+	var sl_bg: StyleBoxFlat = StyleBoxFlat.new()
+	sl_bg.bg_color = Color("#121821")
+	sl_bg.border_color = Color("#344256")
+	sl_bg.set_border_width_all(1)
+	sl_bg.set_corner_radius_all(5)
+	sl_bg.content_margin_top = 4
+	sl_bg.content_margin_bottom = 4
+
+	var sl_fill: StyleBoxFlat = StyleBoxFlat.new()
+	sl_fill.bg_color = COL_MINT
+	sl_fill.set_corner_radius_all(5)
+	sl_fill.content_margin_top = 4
+	sl_fill.content_margin_bottom = 4
+
+	var sl_fill_hi: StyleBoxFlat = StyleBoxFlat.new()
+	sl_fill_hi.bg_color = COL_MINT_BRIGHT
+	sl_fill_hi.set_corner_radius_all(5)
+	sl_fill_hi.content_margin_top = 4
+	sl_fill_hi.content_margin_bottom = 4
+
+	theme.set_stylebox("slider", "HSlider", sl_bg)
+	theme.set_stylebox("grabber_area", "HSlider", sl_fill)
+	theme.set_stylebox("grabber_area_highlight", "HSlider", sl_fill_hi)
 	return theme

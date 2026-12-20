@@ -33,6 +33,8 @@ func _ready() -> void:
 	_cached_name = CoupLocale.get_player_name()
 	_cached_avatar = CoupLocale.get_avatar_key()
 	if _audio != null:
+		_audio.set_bgm_volume(CoupLocale.get_bgm_volume())
+		_audio.set_sfx_volume(CoupLocale.get_sfx_volume())
 		_audio.set_bgm_muted(CoupLocale.is_bgm_muted())
 		_audio.set_sfx_muted(CoupLocale.is_sfx_muted())
 	_curtain.color = Color(0.082, 0.114, 0.149, 0.0)
@@ -75,7 +77,7 @@ func _handle_android_back() -> void:
 			_modals.settings_closed.emit()
 		elif _modals.is_showing_rules():
 			_modals.hide_modal()
-		elif _modals.is_showing_game_over():
+		elif _modals.is_showing_game_over() or _modals.is_showing_host_left():
 			_on_quit_to_menu()
 		return
 	if _active_screen is GameTableScreen:

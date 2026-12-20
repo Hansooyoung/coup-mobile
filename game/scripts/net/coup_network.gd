@@ -281,7 +281,7 @@ func host_room(room_name: String, host_name: String, port: int = DEFAULT_PORT, a
 	var enet: ENetMultiplayerPeer = ENetMultiplayerPeer.new()
 	var err: int = enet.create_server(port, MAX_CLIENTS)
 	if err != OK:
-		connection_failed.emit("Port %d is unavailable right now" % port)
+		connection_failed.emit(CoupLocale.t("err_port_unavailable", [port]))
 		return err
 
 	_hook_multiplayer_signals()
@@ -336,7 +336,7 @@ func join_room(host_ip: String, port: int, player_name: String, session_token: S
 		target_ip = "127.0.0.1"
 	var err: int = enet.create_client(target_ip, port)
 	if err != OK:
-		connection_failed.emit("Could not connect to %s:%d" % [target_ip, port])
+		connection_failed.emit(CoupLocale.t("err_connect_host", [target_ip, port]))
 		return err
 
 	_hook_multiplayer_signals()
@@ -692,12 +692,12 @@ func _rpc_client_hello(player_name: String, session_token: String, avatar_key: S
 		return
 
 	if _in_match:
-		_rpc_action_rejected.rpc_id(sender_peer, "Match already in progress")
+		_rpc_action_rejected.rpc_id(sender_peer, "k:err_match_in_progress")
 		_pending_kicks.append({"peer_id": sender_peer, "timer": KICK_DELAY_SEC})
 		return
 
 	if _lobby_players.size() >= MAX_PLAYERS:
-		_rpc_action_rejected.rpc_id(sender_peer, "Room is full")
+		_rpc_action_rejected.rpc_id(sender_peer, "k:err_room_full")
 		_pending_kicks.append({"peer_id": sender_peer, "timer": KICK_DELAY_SEC})
 		return
 
@@ -834,7 +834,7 @@ func _rpc_sync_state(sanitized_state: Dictionary) -> void:
 func _rpc_action_rejected(reason: String) -> void:
 	if multiplayer.get_remote_sender_id() != 1:
 		return
-	action_rejected.emit(reason)
+	action_rejected.emit(CoupLocale.localize_error(reason))
 
 
 func send_chat_message(raw_text: String, is_emote: bool = false) -> void:
@@ -900,77 +900,77 @@ func _emit_and_broadcast_chat(sender_id: String, sender_name: String, text: Stri
 		_rpc_broadcast_chat.rpc(sender_id, sender_name, text, is_emote)
 
 
+func _reject_peer(peer_id: int, reason: String) -> void:
+	if peer_id == 1:
+		action_rejected.emit(CoupLocale.localize_error(reason))
+	elif is_inside_tree() and multiplayer != null:
+		_rpc_action_rejected.rpc_id(peer_id, reason)
+
+
 func _handle_declare_action(actor_id: String, sender_peer: int, action: int, target_id: String) -> void:
 	if _engine == null or not _in_match:
-		_reject_peer(sender_peer, "Match is not active")
+		_reject_peer(sender_peer, "k:err_match_inactive")
 		return
 	var res: Dictionary = _engine.declare_action(actor_id, action, target_id)
 	if bool(res.get("ok", false)):
 		_broadcast_state()
 	else:
-		_reject_peer(sender_peer, str(res.get("error", "Invalid action")))
+		_reject_peer(sender_peer, str(res.get("error", "k:err_invalid_action")))
 
 
 func _handle_pass_reaction(actor_id: String, sender_peer: int) -> void:
 	if _engine == null or not _in_match:
-		_reject_peer(sender_peer, "Match is not active")
+		_reject_peer(sender_peer, "k:err_match_inactive")
 		return
 	var res: Dictionary = _engine.pass_reaction(actor_id)
 	if bool(res.get("ok", false)):
 		_broadcast_state()
 	else:
-		_reject_peer(sender_peer, str(res.get("error", "Invalid pass")))
+		_reject_peer(sender_peer, str(res.get("error", "k:err_invalid_pass")))
 
 
 func _handle_challenge(actor_id: String, sender_peer: int) -> void:
 	if _engine == null or not _in_match:
-		_reject_peer(sender_peer, "Match is not active")
+		_reject_peer(sender_peer, "k:err_match_inactive")
 		return
 	var res: Dictionary = _engine.challenge(actor_id)
 	if bool(res.get("ok", false)):
 		_broadcast_state()
 	else:
-		_reject_peer(sender_peer, str(res.get("error", "Invalid challenge")))
+		_reject_peer(sender_peer, str(res.get("error", "k:err_invalid_challenge")))
 
 
 func _handle_block(actor_id: String, sender_peer: int, role: int) -> void:
 	if _engine == null or not _in_match:
-		_reject_peer(sender_peer, "Match is not active")
+		_reject_peer(sender_peer, "k:err_match_inactive")
 		return
 	var res: Dictionary = _engine.block(actor_id, role)
 	if bool(res.get("ok", false)):
 		_broadcast_state()
 	else:
-		_reject_peer(sender_peer, str(res.get("error", "Invalid block")))
+		_reject_peer(sender_peer, str(res.get("error", "k:err_invalid_block")))
 
 
 func _handle_choose_lose_card(actor_id: String, sender_peer: int, card_index: int) -> void:
 	if _engine == null or not _in_match:
-		_reject_peer(sender_peer, "Match is not active")
+		_reject_peer(sender_peer, "k:err_match_inactive")
 		return
 	var res: Dictionary = _engine.choose_lose_card(actor_id, card_index)
 	if bool(res.get("ok", false)):
 		_broadcast_state()
 	else:
-		_reject_peer(sender_peer, str(res.get("error", "Invalid card selection")))
+		_reject_peer(sender_peer, str(res.get("error", "k:err_invalid_card")))
 
 
 func _handle_choose_exchange(actor_id: String, sender_peer: int, keep_indices: Array[int]) -> void:
 	if _engine == null or not _in_match:
-		_reject_peer(sender_peer, "Match is not active")
+		_reject_peer(sender_peer, "k:err_match_inactive")
 		return
 	var res: Dictionary = _engine.choose_exchange(actor_id, keep_indices)
 	if bool(res.get("ok", false)):
 		_broadcast_state()
 	else:
-		_reject_peer(sender_peer, str(res.get("error", "Invalid exchange")))
-
-
-func _reject_peer(peer_id: int, reason: String) -> void:
-	if peer_id == 1:
-		action_rejected.emit(reason)
-	elif is_inside_tree() and multiplayer != null:
-		_rpc_action_rejected.rpc_id(peer_id, reason)
+		_reject_peer(sender_peer, str(res.get("error", "k:err_invalid_exchange")))
 
 
 func _broadcast_lobby() -> void:
@@ -1137,7 +1137,7 @@ func _on_connected_to_server() -> void:
 
 
 func _on_connection_failed() -> void:
-	connection_failed.emit("Connection to host timed out or failed")
+	connection_failed.emit(CoupLocale.t("err_conn_timeout"))
 
 
 func _on_server_disconnected() -> void:

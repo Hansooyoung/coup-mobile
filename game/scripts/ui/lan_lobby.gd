@@ -466,7 +466,7 @@ func _on_connection_failed(reason: String) -> void:
 	_connecting = false
 	_refresh_room_controls_state(false, false)
 	_status_state_key = ""
-	_status_lbl.text = reason
+	_status_lbl.text = CoupLocale.localize_error(reason)
 	_last_rooms_sig = "__force__"
 	_rebuild_rooms_list()
 
